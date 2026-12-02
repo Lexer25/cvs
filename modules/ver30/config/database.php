@@ -5,9 +5,7 @@ return array
 	'fb' => array(
 		'type'			=> 'pdo',
 		'connection'	=> array(
-		//'dsn'		=> 'odbc:SDUO',
-		'dsn'		=> 'odbc:HL',
-		//'dsn'		=> 'odbc:Kalibr_25',
+		'dsn'		=> 'odbc:SDUO',
 		'charset'   => 'windows-1251',
 		)
 	),
