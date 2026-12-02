@@ -109,7 +109,7 @@ class Garage
 					where hlg.id_garagename='.$garage.'
 					and hlp3.id='.$gate;
 							
-		    Log::instance()->add(Log::NOTICE, "112 ". $sql_details);
+		    //Log::instance()->add(Log::NOTICE, "112 ". $sql_details);
 					$query = DB::query(Database::SELECT, $sql_details)
 						->execute(Database::instance('fb'))
 						->as_array(); 
@@ -130,7 +130,7 @@ class Garage
                     where hlp.id='.$gate.'
                     and hlo.id_garage='.$garage;
 							
-		    Log::instance()->add(Log::NOTICE, "105 ". $sql_details);
+		   // Log::instance()->add(Log::NOTICE, "105 ". $sql_details);
 					$query = DB::query(Database::SELECT, $sql_details)
 						->execute(Database::instance('fb'))
 						->as_array(); 

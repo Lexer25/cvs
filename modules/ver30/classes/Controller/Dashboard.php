@@ -67,9 +67,13 @@ public function action_index()
     $mess .= 'Ver:' . (defined('CVS_VERSION') ? CVS_VERSION : 'unknown') . '<br>';
     $mess .= HTML::anchor('guide', 'guide') . '<br><br>';
     $mess .= '<b>Тестирование</b><br>
-        запусть файл C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_057_3491248_in.bat<br>
+        Для имитации проезда идентификаторов необходимо и достаточно запусть файл C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat<br>
         На рабочем месте охраны https://localhost/parkresident/index.php/rmo наблюдать появление события.<br><br>
-        <b>Внимание!</b><br>Если в колонке comment указано debug_ON, то изменить настройку debug в файле C:\xampp\htdocs\cvs\modules\ver30\config\config.php.<br><br>';
+        <b>Режимы работы интегратора CVS</b><br>
+		testMode - проезд разрешен по любому идентификатору, даже если его нет в базе данных. Этот режим следует использовать при отладке и пуско-наладке.<br>
+		debugMode - в этом режиме команды на контроллеры и табло не передаются. Этот режим следует использовать при отладке и пуско-наладке при отключенном оборудовании.<br>
+		<b>Внимание!</b><br>Если на Рабочем месте охраны в колонке comment указано debug_ON, то изменить настройку debug в файле C:\xampp\htdocs\cvs\modules\ver30\config\config.php.<br><br>
+		';
 
     // --- Блок "Текущие настройки" ---
     // Вариант 1: если config.php зарегистрирован как Kohana-конфиг (например, 'config')
@@ -91,25 +95,34 @@ public function action_index()
         $reverseGateStr = (string) $reverseGate;
     }
 
-    $mess .= '<b>Текущие настройки</b><br>';
+   // --- Блок "Подключение к базе данных" ---
+    $mess .= $this->_db_connection();
+	
+    $mess .= '<b>Текущие настройки (C:\xampp\htdocs\cvs\modules\ver30\config\config.php)</b><br>';
     $mess .= '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">';
     $mess .= '<tr><th align="left">Параметр</th><th align="left">Значение</th><th align="left">Описание</th></tr>';
     $mess .= '<tr><td colspan="3" align="left" style="background:#f2f2f2;"><b>Общие настройки</b> ('.HTML::chars($this->_config_path('config')).')</td></tr>';
     $mess .= '<tr><td>testMode</td><td>' . ($testMode ? 'true' : 'false') . '</td><td>true - проезд разрешен по любому идентификатору<br>false - рабочий режим.</td></tr>';
     $mess .= '<tr><td>debug</td><td>' . ($debug ? 'true' : 'false') . '</td><td>true - команды на контроллеры и табло не подаются<br>false - рабочий режим.</td></tr>';
     $mess .= '<tr><td>reverseGate</td><td>' . HTML::chars($reverseGateStr) . '</td><td>id ворот, работающих в ревресинов режиме (и на въезд, и на выезд).<br>Если gate находится в этом списке, то щелкнут оба реле</td></tr>';
-    $mess .= '<tr><td colspan="3" align="left" style="background:#f2f2f2;"><b>MQTT</b> ('.HTML::chars($this->_config_path('mqtt')).')</td></tr>';
+
+    $mess .= '</table><br>';
+
+ $mess .= '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">';
+ $mess .= '<tr><td colspan="3" align="left" style="background:#f2f2f2;"><b>MQTT</b> ('.HTML::chars($this->_config_path('mqtt')).')</td></tr>';
+    $mess .= '<tr><th align="left">Параметр</th><th align="left">Значение</th><th align="left">Описание</th></tr>';
+   
     $mess .= $this->_mqtt_settings();
     $mess .= '</table><br>';
 
-    // --- Блок "Подключение к базе данных" ---
-    $mess .= $this->_db_connection();
+ 
 
     // Кнопка «Тест» — отправляет POST с $dataGRZ на dashboard/exec
-    $mess .= '<button id="btnTestCvs" type="button">Тест CVS</button>';
+    $mess .= '<button id="btnTestCvs" type="button">Тест CVS</button>Кнопка «Тест» — отправляет POST на dashboard/exec. При правильной работе ответ 200.<br>';
+	 $mess .= '<pre id="testResult" style="margin-top:10px;white-space:pre-wrap;"></pre>';
     // Кнопка «Тест MQTT» — проверяет брокера через dashboard/testMqtt
-    $mess .= ' <button id="btnTestMqtt" type="button">Тест MQTT</button>';
-    $mess .= '<pre id="testResult" style="margin-top:10px;white-space:pre-wrap;"></pre>';
+    $mess .= ' <button id="btnTestMqtt" type="button">Тест MQTT</button>Кнопка «Тест MQTT» — проверяет брокера через dashboard/testMqtt<br>';
+   
     $mess .= '<pre id="testMqttResult" style="margin-top:10px;white-space:pre-wrap;"></pre>';
 
     // JSON с тестовыми данными из $this->dataGRZ
@@ -351,7 +364,7 @@ $mess .= 'Старт SSE: http://127.0.0.1:8080/cvs/eventsse';
 		$path     = ($info['path'] !== '') ? $info['path'] : '—';
 
 		// описание источника данных
-		$dsn_note = 'имя источника данных ODBC (строка подключения '.HTML::chars($info['dsn']).')';
+		$dsn_note = 'имя источника данных ODBC (строка подключения '.HTML::chars($info['dsn']).'). ДОлжна быть SDUO.';
 
 		if ($info['driver'] !== '')
 		{

@@ -131,7 +131,8 @@ class Model_Cvss extends Model {
 	
 	public function mainAnalysis(Identifier $identifier, phpCVS $cvs)
 	{
-		 Log::instance()->add(Log::NOTICE, '729 identifier :data', array(':data'=>Debug::vars($identifier)));
+		 Log::instance()->add(Log::NOTICE, '134 start mainAnalysis');
+		// Log::instance()->add(Log::NOTICE, '729 identifier :data', array(':data'=>Debug::vars($identifier)));
 		// Log::instance()->add(Log::NOTICE, '730 cvs :data', array(':data'=>Debug::vars($cvs)));
 		//формирую информацию о паркинге (нужные режимы его работы
 		
@@ -313,7 +314,8 @@ class Model_Cvss extends Model {
 		//если включен режим Тест (в конфигураторе, файл config), то надо возращать результат 145 (прохода в режиме Тест).
 		//результатом работы этого этапа является:
 		//коррекция сообщения для вывода на табло cvs->eventdMess 
-	   Log::instance()->add(Log::NOTICE, '223 start gateControl :data', array(':data'=>Debug::vars($cvs))); 
+	   Log::instance()->add(Log::NOTICE, '223 start gateControl'); 
+	  // Log::instance()->add(Log::NOTICE, '223 start gateControl :data', array(':data'=>Debug::vars($cvs))); 
 	  // Log::instance()->add(Log::NOTICE, '223- tablo :mess ', array(':mess'=>iconv('windows-1251','UTF-8', $cvs->eventdMess))); 
 		$t1=microtime(1);	
 	   $config = Kohana::$config->load('config');
@@ -713,11 +715,12 @@ class Model_Cvss extends Model {
 		
 		public function common($identifier, $id_gate)
 		{
+			
 			$t1=microtime(true);	
 			$cvs=new phpCVS($id_gate);
 			$identifier=new Identifier($identifier);
 			$result = 0;
-			Log::instance()->add(Log::NOTICE, '551-0 :key common identifier :data', array(':key'=>$identifier->id,':data'=>Debug::vars($identifier)));
+			Log::instance()->add(Log::NOTICE, '551-0 :key common identifier', array(':key'=>$identifier->id,':data'=>Debug::vars($identifier)));
 				
 			//готовлю класс для записи события.
 			//единые для всех событий данные заполняю заранее.
@@ -738,7 +741,8 @@ class Model_Cvss extends Model {
 			if($this->isGateLockoutActive($cvs, $identifier)) $result=10;
 			  
 					  
-			  $_data=$this->getMutexIdentifier('gate_'.$cvs->id_gate); //получил номер ПРЕДЫДУЩЕГО обработанного UHF, на КОТОРЫЙ УЖЕ ИМЕЕТСЯ РАЗРЕШЕНИЕ
+			 // $_data=$this->getMutexIdentifier('gate_'.$cvs->id_gate); //получил номер ПРЕДЫДУЩЕГО обработанного UHF, на КОТОРЫЙ УЖЕ ИМЕЕТСЯ РАЗРЕШЕНИЕ
+			  $_data=$this->getMutex('dev_'.$cvs->id_dev); //получил номер ПРЕДЫДУЩЕГО обработанного UHF, на КОТОРЫЙ УЖЕ ИМЕЕТСЯ РАЗРЕШЕНИЕ
 			  /* формат мьютекса $_data=array(
 							'key'=>$identifier->id,
 							'id_pep'=>$identifier->id_pep,
@@ -746,10 +750,12 @@ class Model_Cvss extends Model {
 							'id_gate'=>$cvs->id_gate,
 							'isEnter'=>$cvs->isEnter,
 							'isEnter'=>$cvs->isEnter,
+							'id_dev'=>$cvs->id_dev,
 							); */
+			//Log::instance()->add(Log::NOTICE, '751 :_data :data', array(':data'=>Debug::vars($_data)));
 			
-			
-			if(Arr::get($_data, 'id_gate') == $cvs->id_gate)//если проезд через те же ворота...
+			//if(Arr::get($_data, 'id_gate') == $cvs->id_gate)//если проезд через те же ворота...
+			if(Arr::get($_data, 'id_dev') == $cvs->id_dev)//если проезд через ту же точку проезда. Несколько ворот могут быть "привязаны" к одной точке проезда (Например, ГРЗ - одии gate, UHF - другой gate))
 			{
 				 
 				//если попали сюда - значит, это "паровозик": попытка проезд в то время, пока ворота открыты от предыдущего проезда.
@@ -772,11 +778,7 @@ class Model_Cvss extends Model {
 					{
 						//номер другой, но владелец тот же самый. вот тут надо прекращать обработку.
 						$result=11;
-					//	$events= new Events();
-			//			$events->eventCode=$result;
-					//	$events->grz=$identifier->id;
-					//	$events->id_gate=$cvs->id_gate;
-			//			$events->addEventRow();
+				
 						 Log::instance()->add(Log::NOTICE, '651 :key номер другой, но владелец :id_pep тот же. Завершаю обработку exit;', array(':key'=>$identifier->id, ':id_pep'=>$identifier->id_pep));
 			//			exit;
 					}
@@ -786,10 +788,7 @@ class Model_Cvss extends Model {
 						
 						//Едет еще кто-то из того же гаража. Не обрабатывать!!!
 						$result=8;
-				//		$events= new Events();
-		//				$events->eventCode=$result;
-				//		$events->grz=$identifier->id;
-				//		$events->id_gate=$cvs->id_gate;
+				
 						$events->addEventRow();
 					 Log::instance()->add(Log::NOTICE, '664 :key номер другой, но гараж :id_garage тот же. Завершаю обработку exit;', array(':key'=>$identifier->id,':id_garage'=>$identifier->id_garage));
 
@@ -799,7 +798,7 @@ class Model_Cvss extends Model {
 					
 			}		
 			
-			//} else {
+
 				
 					Log::instance()->add(Log::NOTICE, '274 :key start mainAnalysis.', array(':key'=>$identifier->id));
 					//============== Главное! анализ!!! ==============================	
@@ -814,7 +813,7 @@ class Model_Cvss extends Model {
 			
 			$cvs->code_validation=$result;//передаю в модель результат валидации
 			$cvs->getMessForEvent($result);//формирую текстовое сообщение для табло
-			Log::instance()->add(Log::DEBUG, '817 '.Debug::vars($cvs));
+			//Log::instance()->add(Log::DEBUG, '817 '.Debug::vars($cvs));
 			//сохраняю идентификатора в кеше для защиты от повторной обработки
 					
 			
@@ -822,6 +821,7 @@ class Model_Cvss extends Model {
 	
 				switch($result){
 					case 15://проезд разрешен
+					case 18://проезд разрешен
 					case 50://проезд разрешен. Сохраняю данные в мьютексе
 						$_data=array(
 							'key'=>$identifier->id,
@@ -829,28 +829,23 @@ class Model_Cvss extends Model {
 							'id_gate'=>$cvs->id_gate,
 							'isEnter'=>$cvs->isEnter,
 							'id_garage'=>$identifier->id_garage,
+							'id_dev'=>$cvs->id_dev,
 							);
-						$this->setMutexIdentifier('gate_'.$cvs->id_gate, $_data ); //если проезд разрешен, то фиксирую этот ГРЗ в мьютексе.
-													
+						$this->setMutex('gate_'.$cvs->id_gate, $_data, Setting::get('delay_cvs', 20) ); //если проезд разрешен, то фиксирую этот ГРЗ в мьютексе.
+			//ворота могут иметь два и более гейта. Объединяет их только id_dev, через который происходит управление приводами ворот.
+			//значит, в случае разрешения на проезд надо показать, что ворота заняты, ожидают проезд 
+						$this->setMutex('dev_'.$cvs->id_dev, $_data, Setting::get('delay_cvs', 20) );
+						Log::instance()->add(Log::NOTICE, '853-0');		
 					break;
 					case 15://проезд запрещен...
 					case 16:
 					case 17:
-					case 18:
+					//case 18:
 					case 24:
 					case 81:
-							/* //записываю в комментарии к событию список идентификаторов, находящихся в этом гараже на этой парковочной площадке
-							$_keyList=Garage::getListIdentifierOnGarage($cvs->id_gate, $identifier->id_garage);
-							Log::instance()->add(Log::DEBUG, '712-0 '.Debug::vars($_keyList));
-							//$events->comment='Внутри '.$_keyList;
-							if (empty($_keyList)) {
-								$events->comment = 'Гараж свободен';
-							} else {
-								$events->comment = 'Внутри ' . $_keyList;
-							} */
 					break;
 					default:
-								
+						Log::instance()->add(Log::NOTICE, '853-1');		
 		
 					break;
 				}
@@ -870,19 +865,19 @@ class Model_Cvss extends Model {
 						break;
 						default:
 												//вывод пояснений
-							Log::instance()->add(Log::DEBUG, '858-0 '.Debug::vars($cvs));			
-							Log::instance()->add(Log::DEBUG, '858-1 '.Debug::vars($identifier));			
+							//Log::instance()->add(Log::DEBUG, '858-0 '.Debug::vars($cvs));			
+							//Log::instance()->add(Log::DEBUG, '858-1 '.Debug::vars($identifier));			
 					
 							$_mmList=Garage::getListMMOnPlace($cvs->id_gate, $identifier->id_garage);
 							$_keyList=Garage::getListIdentifierOnGarage($cvs->id_gate, $identifier->id_garage);
 							
-							Log::instance()->add(Log::NOTICE, '860-0 '.Debug::vars($_mmList));
-							Log::instance()->add(Log::NOTICE, '860-1 '.Debug::vars($_keyList));
-							Log::instance()->add(Log::NOTICE, '860-2 '.implode(",", $_keyList));
+							//Log::instance()->add(Log::NOTICE, '860-0 '.Debug::vars($_mmList));
+							//Log::instance()->add(Log::NOTICE, '860-1 '.Debug::vars($_keyList));
+							//Log::instance()->add(Log::NOTICE, '860-2 '.implode(",", $_keyList));
 							
 							$vacant=count($_mmList) - count($_keyList);
 							$mess=__('Мест :count, свободно :vacant', array(':count'=>count($_mmList), ':vacant'=>$vacant));
-										Log::instance()->add(Log::DEBUG, '712-0 '.Debug::vars($_keyList));
+										//Log::instance()->add(Log::DEBUG, '712-0 '.Debug::vars($_keyList));
 										//$events->comment='Внутри '.$_keyList;
 										if (empty($_keyList)) {
 											$events->comment = 'Гараж свободен<br>'.$mess;
@@ -897,7 +892,7 @@ class Model_Cvss extends Model {
 							
 				} else {
 					//нет гаража
-					Log::instance()->add(Log::DEBUG, '860-0 Нет гаража!');
+					Log::instance()->add(Log::DEBUG, '860-1 Нет гаража!');
 					switch($result){
 						case 9:
 							$events->comment = 'Повторное чтение идентификатора';
@@ -949,7 +944,7 @@ class Model_Cvss extends Model {
 		* возвращает значение указанного мьютекса
 		*
 		*/
-		public function getMutexIdentifier($name)
+		public function getMutex($name)
 		{
 			// Log::instance()->add(Log::NOTICE, '1127 mutex_'. $id_gate);	
 			// Log::instance()->add(Log::NOTICE, '1128 mutex_'. $id_gate.' '. Cache::instance()->get('mutex_'. $id_gate));	
@@ -972,32 +967,43 @@ class Model_Cvss extends Model {
 		
 		
 		/**Установка (захват) мьютекса
-		*
+		*@input name - имя мьютекса
+		*@input data - массив,который запишется в кеш. массив будет сериализован
+		*@input delay - время жизни мьютекса (кеша)
 		*
 		*/
 		//public function setMutexIdentifier($id_gate, $identifier)
-		public function setMutexIdentifier($name, $data)
+		public function setMutex($name, $data, $delay)
 		{
+			//Log::instance()->add(Log::DEBUG, 'Line 982-1 мьютекс установлен '. Debug::vars($name));
+			//Log::instance()->add(Log::DEBUG, 'Line 982-2 мьютекс установлен '. Debug::vars($data));
+			//Log::instance()->add(Log::DEBUG, 'Line 982-3 мьютекс установлен '. Debug::vars($delay));
+			Log::instance()->add(Log::DEBUG, 'Line 982-4 мьютекс установлен '.$name);
+
 			if (Cache::instance()->get($name))//если true, значит он уже обрабатывается. Обработка полученного идентификатора надо прекращать.
 			{
+				Log::instance()->add(Log::DEBUG, 'Line 986-0  мьютекс  уже установлен '. $name);
 				return true;
 			} else {
 				Cache::instance()->delete($name);
-				Cache::instance()->set($name, serialize($data), Setting::get('delay_cvs', 20));
+				//Cache::instance()->set($name, serialize($data), Setting::get('delay_cvs', 20));
+				Cache::instance()->set($name, serialize($data), $delay);
 				return false;
+				Log::instance()->add(Log::DEBUG, 'Line 986-1 мьютекс установлен '. $name);
 				
 			}
 			
 		}
 		
-		/** освобождение мьютекса
-		*
+		/** освобождение (удаление) мьютекса
+		*@input name - имя мьютекса
 		*/
 		
-		public function resetMutexIdentifier($name)
+		public function resetMutex($name)
 		{
-		
+			Log::instance()->add(Log::DEBUG, 'Line 1008-2 мьютекс удаление  '. $name);
 			//Удаление не требуется, т.к. кеш имеет срок жизни
+			Cache::instance()->delete($name);
 			
 		}
 		
