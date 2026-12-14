@@ -397,7 +397,9 @@ class Model_Cvss extends Model {
 
 		//Этап 5: управление внешими стройствами по результатам валидации
 		
-		$tablo=new phpTablo($cvs->tablo_ip, $cvs->tablo_port);//работа в режиме TCP 
+		$tablo=new phpTablo($cvs->tablo_ip, $cvs->tablo_port);
+		//Мьютекс табло: менеджер рекламы AdTablo не выводит рекламу, пока CVS показывает сообщение.
+		$tablo->setMutex('tabloBusy_'.$cvs->id_gate, 40);
 		
 		
 			

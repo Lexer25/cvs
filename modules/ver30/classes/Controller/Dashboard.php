@@ -65,7 +65,7 @@ public function action_index()
     $mess .= 'www.artsec.ru<br>';
     $mess .= '2022-' . date("Y") . '<br>';
     $mess .= 'Ver:' . (defined('CVS_VERSION') ? CVS_VERSION : 'unknown') . '<br>';
-    $mess .= HTML::anchor('guide', 'guide') . '<br><br>';
+    $mess .= HTML::anchor('guide', 'guide') . ' | ' . HTML::anchor('adtablo', 'менеджер рекламы AdTablo') . '<br><br>';
     $mess .= '<b>Тестирование</b><br>
         Для имитации проезда идентификаторов необходимо и достаточно запусть файл C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat<br>
         На рабочем месте охраны https://localhost/parkresident/index.php/rmo наблюдать появление события.<br><br>

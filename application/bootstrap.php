@@ -140,6 +140,7 @@ Kohana::modules(array(
 	 'ver30'  => MODPATH.'ver30',  // версия 3.0
 	 'mptemu'   => MODPATH.'mptemu',   // эмулятор внешнего контроллера ворот и табло
 	 'eventsse' => MODPATH.'eventsse', // тот же эмулятор, но наблюдение через Server-Sent Events
+	 'adtablo'  => MODPATH.'adtablo',  // менеджер рекламы табло
 	));
 
 /**

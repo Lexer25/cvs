@@ -14,6 +14,12 @@ class phpTablo extends phpMPTtcp{
 	
 	 public $isEnabled = false;            
 	
+	/* Общий ресурс "табло занято" (мьютекс). CVS выставляет его перед выводом
+	 * своего сообщения, менеджер рекламы AdTablo читает и не выводит рекламу,
+	 * пока мьютекс не истечёт. */
+	 public $mutexName = NULL;
+	 public $mutexTtl = 40;
+
 	 public function __construct($address, $port)
     {
         
@@ -34,6 +40,21 @@ class phpTablo extends phpMPTtcp{
 		//Log::instance()->add(Log::NOTICE, '23 '. Debug::vars($this)); exit;
     }
 	
+	/**
+	 * Назначить мьютекс, который выставляется при каждой команде табло.
+	 * Вызывается из CVS: $tablo->setMutex('tabloBusy_'.$id_gate, 40).
+	 *
+	 * @param  string  $name
+	 * @param  integer $ttl секунды
+	 * @return phpTablo
+	 */
+	public function setMutex($name, $ttl = 40)
+	{
+		$this->mutexName = $name;
+		$this->mutexTtl = (int) $ttl;
+		return $this;
+	}
+
 	public function execute()// выполнение команды $this->command  
 	{
 		//Log::instance()->add(Log::DEBUG, "39 tablo :tablo", array(':tablo'=>Debug::vars($this)));
@@ -56,6 +77,16 @@ class phpTablo extends phpMPTtcp{
 		
 		if($this->isEnabled)
 		{
+			if($this->mutexName)
+			{
+				//Табло занято сообщением CVS. Менеджер рекламы не должен выводить рекламу.
+				Cache::instance()->set($this->mutexName, serialize(array(
+					'name' 		=> $this->mutexName,
+					'time' 		=> date('Y-m-d H:i:s'),
+					'command' 	=> $this->command,
+				)), $this->mutexTtl);
+			}
+
 			$this->connect();
 			$_command=$this->make_binary_command($this->command);
 			$_answer=$this->sendCommand($_command);
