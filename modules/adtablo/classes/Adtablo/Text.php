@@ -82,8 +82,8 @@ class Adtablo_Text
 
 		$replace = array(
 			'%date' => date('d.m.Y', $now),
-			'%time' => date('H:i:s', $now),
-			'$time' => date('H:i:s', $now),
+			'%time' => date('H:i', $now),
+			'$time' => date('H:i', $now),
 		);
 
 		$result = str_replace(array_keys($replace), array_values($replace), (string) $text);
