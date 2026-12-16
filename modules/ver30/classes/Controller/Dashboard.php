@@ -61,32 +61,10 @@ class Controller_Dashboard extends Controller{
 	
 public function action_index()
 {
-    $mess  = 'Модуль интеграции системы распознавания государственных регистрационных знаков CVS и СКУД Артонит Сити.<br>';
-    $mess .= 'www.artsec.ru<br>';
-    $mess .= '2022-' . date("Y") . '<br>';
-    $mess .= 'Ver:' . (defined('CVS_VERSION') ? CVS_VERSION : 'unknown') . '<br>';
-    $mess .= HTML::anchor('guide', 'guide') . ' | ' . HTML::anchor('adtablo', 'менеджер рекламы AdTablo') . '<br><br>';
-    $mess .= '<b>Тестирование</b><br>
-        Для имитации проезда идентификаторов необходимо и достаточно запусть файл C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat<br>
-        На рабочем месте охраны https://localhost/parkresident/index.php/rmo наблюдать появление события.<br><br>
-        <b>Режимы работы интегратора CVS</b><br>
-		testMode - проезд разрешен по любому идентификатору, даже если его нет в базе данных. Этот режим следует использовать при отладке и пуско-наладке.<br>
-		debugMode - в этом режиме команды на контроллеры и табло не передаются. Этот режим следует использовать при отладке и пуско-наладке при отключенном оборудовании.<br>
-		<b>Внимание!</b><br>Если на Рабочем месте охраны в колонке comment указано debug_ON, то изменить настройку debug в файле C:\xampp\htdocs\cvs\modules\ver30\config\config.php.<br><br>
-		';
-
-    // --- Блок "Текущие настройки" ---
-    // Вариант 1: если config.php зарегистрирован как Kohana-конфиг (например, 'config')
     $cfg = Kohana::$config->load('config');
     $testMode = (bool) $cfg->get('testMode', false);
     $debug    = (bool) $cfg->get('debug', false);
     $reverseGate = $cfg->get('reverseGate', array());
-
-    // Вариант 2 (если конфиг не зарегистрирован в Kohana, а лежит файлом):
-    // $cfg = include MODPATH.'ver30/config/config.php';
-    // $testMode = (bool) Arr::get($cfg, 'testMode', false);
-    // $debug    = (bool) Arr::get($cfg, 'debug', false);
-    // $reverseGate = Arr::get($cfg, 'reverseGate', array());
 
     // reverseGate может быть массивом или строкой — приводим к строке для вывода
     if (is_array($reverseGate)) {
@@ -95,118 +73,22 @@ public function action_index()
         $reverseGateStr = (string) $reverseGate;
     }
 
-   // --- Блок "Подключение к базе данных" ---
-    $mess .= $this->_db_connection();
-	
-    $mess .= '<b>Текущие настройки (C:\xampp\htdocs\cvs\modules\ver30\config\config.php)</b><br>';
-    $mess .= '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">';
-    $mess .= '<tr><th align="left">Параметр</th><th align="left">Значение</th><th align="left">Описание</th></tr>';
-    $mess .= '<tr><td colspan="3" align="left" style="background:#f2f2f2;"><b>Общие настройки</b> ('.HTML::chars($this->_config_path('config')).')</td></tr>';
-    $mess .= '<tr><td>testMode</td><td>' . ($testMode ? 'true' : 'false') . '</td><td>true - проезд разрешен по любому идентификатору<br>false - рабочий режим.</td></tr>';
-    $mess .= '<tr><td>debug</td><td>' . ($debug ? 'true' : 'false') . '</td><td>true - команды на контроллеры и табло не подаются<br>false - рабочий режим.</td></tr>';
-    $mess .= '<tr><td>reverseGate</td><td>' . HTML::chars($reverseGateStr) . '</td><td>id ворот, работающих в ревресинов режиме (и на въезд, и на выезд).<br>Если gate находится в этом списке, то щелкнут оба реле</td></tr>';
+    $view = View::factory('dashboard/index', array(
+        'year'          => date('Y'),
+        'version'       => defined('CVS_VERSION') ? CVS_VERSION : 'unknown',
+        'testMode'      => $testMode,
+        'debug'         => $debug,
+        'reverseGateStr' => $reverseGateStr,
+        'config_path'   => $this->_config_path('config'),
+        'mqtt_path'     => $this->_config_path('mqtt'),
+        'db_info'       => DbInfo::get(),
+        'db_check'      => DbInfo::check(),
+        'short'         => function ($text) { return $this->_short($text); },
+        'mqtt_values'   => $this->_mqtt_values(),
+        'testPayload'   => $this->dataGRZ,
+    ));
 
-    $mess .= '</table><br>';
-
- $mess .= '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">';
- $mess .= '<tr><td colspan="3" align="left" style="background:#f2f2f2;"><b>MQTT</b> ('.HTML::chars($this->_config_path('mqtt')).')</td></tr>';
-    $mess .= '<tr><th align="left">Параметр</th><th align="left">Значение</th><th align="left">Описание</th></tr>';
-   
-    $mess .= $this->_mqtt_settings();
-    $mess .= '</table><br>';
-
- 
-
-    // Кнопка «Тест» — отправляет POST с $dataGRZ на dashboard/exec
-    $mess .= '<button id="btnTestCvs" type="button">Тест CVS</button>Кнопка «Тест» — отправляет POST на dashboard/exec. При правильной работе ответ 200.<br>';
-	 $mess .= '<pre id="testResult" style="margin-top:10px;white-space:pre-wrap;"></pre>';
-    // Кнопка «Тест MQTT» — проверяет брокера через dashboard/testMqtt
-    $mess .= ' <button id="btnTestMqtt" type="button">Тест MQTT</button>Кнопка «Тест MQTT» — проверяет брокера через dashboard/testMqtt<br>';
-   
-    $mess .= '<pre id="testMqttResult" style="margin-top:10px;white-space:pre-wrap;"></pre>';
-
-    // JSON с тестовыми данными из $this->dataGRZ
-    $testPayload = json_encode(array('plate' => $this->dataGRZ));
-
-    $mess .= '<script>
-    (function () {
-        var url = ' . json_encode(URL::site('dashboard/exec', true)) . ';
-        var payload = ' . $testPayload . ';
-
-        document.getElementById("btnTestCvs").addEventListener("click", function () {
-            var out = document.getElementById("testResult");
-            out.textContent = "Отправка POST на " + url + " ...";
-
-            fetch(url, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            })
-            .then(function (r) {
-                return r.text().then(function (t) {
-                    out.textContent = "HTTP " + r.status + " " + r.statusText + "\n\n" + t;
-                });
-            })
-            .catch(function (e) {
-                out.textContent = "Ошибка: " + e;
-            });
-        });
-    })();
-    </script>';
-
-    // --- Кнопка «Тест MQTT» ---
-    $mess .= '<script>
-    (function () {
-        var url = ' . json_encode(URL::site('dashboard/testMqtt', true)) . ';
-        var btn = document.getElementById("btnTestMqtt");
-        var out = document.getElementById("testMqttResult");
-
-        function yes(flag) {
-            return flag ? "OK" : "нет";
-        }
-
-        btn.addEventListener("click", function () {
-            btn.disabled = true;
-            out.style.color = "";
-            out.textContent = "Проверка MQTT: " + url + " ...";
-
-            fetch(url, { method: "POST" })
-            .then(function (r) {
-                if ( ! r.ok) {
-                    throw new Error("HTTP " + r.status + " " + r.statusText);
-                }
-                return r.json();
-            })
-            .then(function (d) {
-                var text = "";
-                text += "Брокер: " + d.host + ":" + d.port + "\n";
-                text += "TCP-доступность: " + yes(d.probe) + "\n";
-                text += "Подключение CONNECT: " + yes(d.connected) + "\n";
-                text += "Публикация: " + (d.published ? "OK" : (d.enabled ? "нет" : "отключена (enabled = false)")) + "\n";
-                text += "Топик: " + d.topic + "\n";
-
-                if (d.published) {
-                    text += "Сообщение: " + JSON.stringify(d.payload) + "\n";
-                }
-
-                text += "\n" + d.message + "\n";
-                text += "Итог: " + (d.ok ? "тест пройден" : "ОШИБКА") + " (" + d.ms + " мс)";
-
-                out.textContent = text;
-                out.style.color = d.ok ? "#3c763d" : "#a94442";
-                btn.disabled = false;
-            })
-            .catch(function (e) {
-                out.textContent = "Ошибка: " + e;
-                out.style.color = "#a94442";
-                btn.disabled = false;
-            });
-        });
-    })();
-    </script>';
-$mess .= '<br>Старт эмулятора: C:\xampp\htdocs\cvs\modules\mptemu\bin\start_mptemu.bat<br>';
-$mess .= 'Старт SSE: http://127.0.0.1:8080/cvs/eventsse';
-    $this->response->body($mess);
+    $this->response->body($view->render());
 }	
 
 	/**
@@ -279,36 +161,35 @@ $mess .= 'Старт SSE: http://127.0.0.1:8080/cvs/eventsse';
 	}
 
 	/**
-	 * Строки таблицы "Текущие настройки" с параметрами MQTT.
+	 * Значения параметров MQTT для таблицы "Текущие настройки".
 	 *
 	 * Значения читаются из modules/ver30/config/mqtt.php через штатный
 	 * механизм конфигурации Kohana (группа 'mqtt') - те же данные, что
-	 * использует Mqtt_Publisher.
+	 * использует Mqtt_Publisher. Текст описаний и разметка таблицы - во view.
 	 *
-	 * @return  string  HTML
+	 * @return  array  ключ настройки => значение для вывода
 	 */
-	protected function _mqtt_settings()
+	protected function _mqtt_values()
 	{
 		$config = Kohana::$config->load('mqtt');
 
-		// ключ настройки => описание для таблицы
-		$params = array(
-			'enabled'         => 'true - команды ворот и табло дублируются в MQTT<br>false - публикация в MQTT отключена',
-			'host'            => 'адрес брокера MQTT',
-			'port'            => 'TCP-порт брокера',
-			'username'        => 'логин для подключения к брокеру (— если авторизация не нужна)',
-			'password'        => 'пароль для подключения к брокеру (на странице не выводится)',
-			'client_id'       => 'базовый client id; к нему добавляется случайный суффикс, чтобы брокер закрывал предыдущую сессию',
-			'prefix'          => 'префикс топиков: &lt;prefix&gt;/gate/&lt;id_gate&gt;/controller и &lt;prefix&gt;/gate/&lt;id_gate&gt;/tablo',
-			'qos'             => 'уровень качества обслуживания MQTT (0..2)',
-			'retain'          => 'true - брокер хранит последнее сообщение в топике<br>false - сообщения не сохраняются',
-			'connect_timeout' => 'таймаут предварительной проверки брокера, сек',
-			'down_ttl'        => 'пауза после неудачного подключения к брокеру, сек',
+		$keys = array(
+			'enabled',
+			'host',
+			'port',
+			'username',
+			'password',
+			'client_id',
+			'prefix',
+			'qos',
+			'retain',
+			'connect_timeout',
+			'down_ttl',
 		);
 
-		$html = '';
+		$values = array();
 
-		foreach ($params as $key => $note)
+		foreach ($keys as $key)
 		{
 			$value = $config->get($key);
 
@@ -319,13 +200,13 @@ $mess .= 'Старт SSE: http://127.0.0.1:8080/cvs/eventsse';
 			}
 			else
 			{
-				$value = HTML::chars($this->_config_value($value));
+				$value = $this->_config_value($value);
 			}
 
-			$html .= '<tr><td>'.HTML::chars($key).'</td><td>'.$value.'</td><td>'.$note.'</td></tr>';
+			$values[$key] = $value;
 		}
 
-		return $html;
+		return $values;
 	}
 
 	/**
@@ -346,110 +227,6 @@ $mess .= 'Старт SSE: http://127.0.0.1:8080/cvs/eventsse';
 			return empty($value) ? '—' : implode(', ', $value);
 
 		return (string) $value;
-	}
-
-	/**
-	 * Блок с параметрами подключения к базе данных:
-	 * имя DSN, IP-адрес, путь к базе данных, состояние подключения.
-	 *
-	 * @return  string  HTML
-	 */
-	protected function _db_connection()
-	{
-		$info  = DbInfo::get();
-		$check = DbInfo::check();
-
-		$dsn_name = ($info['dsn_name'] !== '') ? $info['dsn_name'] : '—';
-		$ip       = ($info['ip'] !== '') ? $info['ip'] : '—';
-		$path     = ($info['path'] !== '') ? $info['path'] : '—';
-
-		// описание источника данных
-		$dsn_note = 'имя источника данных ODBC (строка подключения '.HTML::chars($info['dsn']).'). ДОлжна быть SDUO.';
-
-		if ($info['driver'] !== '')
-		{
-			$dsn_note .= ', драйвер '.HTML::chars(basename($info['driver']));
-		}
-
-		if ($info['error'] !== '')
-		{
-			$dsn_note .= '<br><span style="color:#a94442;">'.HTML::chars($info['error']).'</span>';
-		}
-
-		// состояние подключения
-		if ($check['ok'])
-		{
-			$state = '<span style="color:#3c763d;font-weight:bold;">подключено</span>';
-
-			if ($check['ms'] > 0)
-			{
-				$state .= ' ('.$check['ms'].' мс)';
-			}
-
-			if ($check['warning'] !== '')
-			{
-				$state .= '<br><small>проверочный запрос: '.HTML::chars($this->_short($check['warning'])).'</small>';
-			}
-		}
-		else
-		{
-			$state = '<span style="color:#a94442;font-weight:bold;">нет подключения</span>';
-
-			if ($check['error'] !== '')
-			{
-				$state .= '<br><small style="color:#a94442;">'.HTML::chars($this->_short($check['error'])).'</small>';
-			}
-		}
-
-		// наличие таблицы настроек HL_SETTING
-		$table      = Arr::get($check, 'table', array());
-		$table_name = Arr::get($table, 'name', DbInfo::SETTING_TABLE);
-
-		if (Arr::get($table, 'ok'))
-		{
-			$table_state = '<span style="color:#3c763d;font-weight:bold;">всё ОК</span>';
-			$table_note  = 'таблица '.HTML::chars($table_name).' есть в базе данных';
-		}
-		else
-		{
-			$table_state = '<span style="color:#a94442;font-weight:bold;">не ОК</span>';
-
-			if ($check['ok'])
-			{
-				$table_error = (string) Arr::get($table, 'error');
-
-				// драйвер сообщает об отсутствии таблицы разными словами
-				if (preg_match('/Table unknown|no such table|Base table or view not found/i', $table_error))
-				{
-					$table_note = 'таблица '.HTML::chars($table_name).' не найдена в базе данных';
-				}
-				else
-				{
-					$table_note = 'таблица '.HTML::chars($table_name).' недоступна';
-
-					if ($table_error !== '')
-					{
-						$table_note .= ': '.HTML::chars($this->_short($table_error));
-					}
-				}
-			}
-			else
-			{
-				$table_note = 'проверка не выполнена: нет подключения к базе данных';
-			}
-		}
-
-		$html  = '<b>Подключение к базе данных</b><br>';
-		$html .= '<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">';
-		$html .= '<tr><th align="left">Параметр</th><th align="left">Значение</th><th align="left">Описание</th></tr>';
-		$html .= '<tr><td>Имя DSN</td><td>'.HTML::chars($dsn_name).'</td><td>'.$dsn_note.'</td></tr>';
-		$html .= '<tr><td>IP-адрес</td><td>'.HTML::chars($ip).'</td><td>адрес сервера базы данных (параметр Server источника данных)</td></tr>';
-		$html .= '<tr><td>Путь к базе данных</td><td>'.HTML::chars($path).'</td><td>файл базы данных на сервере (параметр Database источника данных)</td></tr>';
-		$html .= '<tr><td>Состояние подключения</td><td>'.$state.'</td><td>результат проверки подключения при загрузке страницы</td></tr>';
-		$html .= '<tr><td>Таблица '.HTML::chars($table_name).'</td><td>'.$table_state.'</td><td>'.$table_note.'</td></tr>';
-		$html .= '</table><br>';
-
-		return $html;
 	}
 
 	/**
