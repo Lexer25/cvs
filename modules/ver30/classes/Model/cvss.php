@@ -497,7 +497,11 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x02\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 2);
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debug'))
+				{
+					$tablo->execute();
+					$this->logTabloMessage($cvs, $identifier, $tablo);
+				}
 				
 				
 			 break;
@@ -528,7 +532,11 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x03\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 3);
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debug'))
+				{
+					$tablo->execute();
+					$this->logTabloMessage($cvs, $identifier, $tablo);
+				}
 				
 
 				
@@ -553,7 +561,11 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x04\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 4);
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debug'))
+				{
+					$tablo->execute();
+					$this->logTabloMessage($cvs, $identifier, $tablo);
+				}
 								
 			
 			
@@ -579,7 +591,11 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x06\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 6);
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debug'))
+				{
+					$tablo->execute();
+					$this->logTabloMessage($cvs, $identifier, $tablo);
+				}
 					
 
 			 break;
@@ -653,6 +669,45 @@ class Model_Cvss extends Model {
 		$mqtt->tablo($cvs, 'text', "\x00\x00".$page, $identifier->id, $data);
 
 		$mqtt->tablo($cvs, 'scrolText', "\x08\x00".$page."\x01", $cvs->eventdMess, $data);
+	}
+
+	/**
+	 * Зафиксировать в журнале AdTablo сообщение, выведенное CVS на табло.
+	 *
+	 * В AD_LOG записывается запись с ID_TASK = NULL и EXTERNALMESS, равным
+	 * надписи на табло: ГРЗ и сообщение события. Ошибки журнала AdTablo
+	 * не должны влиять на работу CVS, поэтому они только пишутся в лог.
+	 *
+	 * @param  phpCVS     $cvs
+	 * @param  Identifier $identifier
+	 * @param  phpTablo   $tablo
+	 * @return void
+	 */
+	protected function logTabloMessage(phpCVS $cvs, Identifier $identifier, phpTablo $tablo)
+	{
+		if ( ! $tablo->isEnabled)
+			return;
+
+		if ( ! class_exists('Adtablo_Log') OR ! class_exists('Adtablo_Text'))
+			return;
+
+		try
+		{
+			// Текст в БД СКУД хранится в WIN1251, Adtablo_Log::external() ждёт UTF-8.
+			$plate   = Adtablo_Text::from_db((string) $identifier->id);
+			$message = Adtablo_Text::from_db((string) $cvs->eventdMess);
+			$text    = trim($plate.' '.$message);
+
+			if ($text === '')
+				return;
+
+			Adtablo_Log::external($text, (int) $cvs->id_gate);
+		}
+		catch (Exception $e)
+		{
+			Log::instance()->add(Log::DEBUG, 'Не удалось записать сообщение табло в журнал AdTablo: :error',
+				array(':error' => $e->getMessage()));
+		}
 	}
 
 	

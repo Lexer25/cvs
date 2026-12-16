@@ -28,13 +28,23 @@ class Adtablo_Log
 
 		$id = Adtablo_Db::next_id('GEN_AD_LOG_ID');
 
+		$external = ($external === NULL OR $external === '')
+			? NULL
+			: Adtablo_Text::to_db($external);
+
+		// AD_LOG.EXTERNALMESS - VARCHAR(255) CHARACTER SET NONE.
+		if ($external !== NULL AND strlen($external) > 255)
+		{
+			$external = substr($external, 0, 255);
+		}
+
 		Adtablo_Db::exec(
 			'INSERT INTO AD_LOG (ID, ID_TASK, START, EXTERNALMESS, ID_TABLO) VALUES (?, ?, ?, ?, ?)',
 			array(
 				$id,
 				$id_task ? (int) $id_task : NULL,
 				date('Y-m-d H:i:s', $when),
-				($external === NULL OR $external === '') ? NULL : Adtablo_Text::to_db($external),
+				$external,
 				(int) $id_tablo,
 			)
 		);
