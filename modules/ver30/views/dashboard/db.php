@@ -20,7 +20,7 @@ if ($info['error'] !== '')
 // состояние подключения
 if ($check['ok'])
 {
-	$state = '<span style="color:#3c763d;font-weight:bold;">подключено</span>';
+	$state = '<span style="color:#166534;font-weight:600;">подключено</span>';
 
 	if ($check['ms'] > 0)
 	{
@@ -34,11 +34,11 @@ if ($check['ok'])
 }
 else
 {
-	$state = '<span style="color:#a94442;font-weight:bold;">нет подключения</span>';
+	$state = '<span style="color:#991b1b;font-weight:600;">нет подключения</span>';
 
 	if ($check['error'] !== '')
 	{
-		$state .= '<br><small style="color:#a94442;">'.HTML::chars($short($check['error'])).'</small>';
+		$state .= '<br><small style="color:#991b1b;">'.HTML::chars($short($check['error'])).'</small>';
 	}
 }
 
@@ -48,12 +48,12 @@ $table_name = Arr::get($table, 'name', DbInfo::SETTING_TABLE);
 
 if (Arr::get($table, 'ok'))
 {
-	$table_state = '<span style="color:#3c763d;font-weight:bold;">всё ОК</span>';
+	$table_state = '<span style="color:#166534;font-weight:600;">всё ОК</span>';
 	$table_note  = 'таблица '.HTML::chars($table_name).' есть в базе данных';
 }
 else
 {
-	$table_state = '<span style="color:#a94442;font-weight:bold;">не ОК</span>';
+	$table_state = '<span style="color:#991b1b;font-weight:600;">не ОК</span>';
 
 	if ($check['ok'])
 	{
@@ -80,36 +80,42 @@ else
 	}
 }
 ?>
-<p><b>Подключение к базе данных</b></p>
-<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">
-	<tr>
-		<th align="left">Параметр</th>
-		<th align="left">Значение</th>
-		<th align="left">Описание</th>
-	</tr>
-	<tr>
-		<td>Имя DSN</td>
-		<td><?php echo HTML::chars($dsn_name); ?></td>
-		<td><?php echo $dsn_note; ?></td>
-	</tr>
-	<tr>
-		<td>IP-адрес</td>
-		<td><?php echo HTML::chars($ip); ?></td>
-		<td>адрес сервера базы данных (параметр Server источника данных)</td>
-	</tr>
-	<tr>
-		<td>Путь к базе данных</td>
-		<td><?php echo HTML::chars($path); ?></td>
-		<td>файл базы данных на сервере (параметр Database источника данных)</td>
-	</tr>
-	<tr>
-		<td>Состояние подключения</td>
-		<td><?php echo $state; ?></td>
-		<td>результат проверки подключения при загрузке страницы</td>
-	</tr>
-	<tr>
-		<td>Таблица <?php echo HTML::chars($table_name); ?></td>
-		<td><?php echo $table_state; ?></td>
-		<td><?php echo $table_note; ?></td>
-	</tr>
-</table>
+<div class="cvs-card">
+	<div class="cvs-card-head">
+		<h2>Подключение к базе данных</h2>
+	</div>
+	<div class="cvs-card-body">
+		<table class="cvs-table">
+			<tr>
+				<th>Параметр</th>
+				<th>Значение</th>
+				<th>Описание</th>
+			</tr>
+			<tr>
+				<td>Имя DSN</td>
+				<td class="cvs-val"><?php echo HTML::chars($dsn_name); ?></td>
+				<td class="cvs-note"><?php echo $dsn_note; ?></td>
+			</tr>
+			<tr>
+				<td>IP-адрес</td>
+				<td class="cvs-val"><?php echo HTML::chars($ip); ?></td>
+				<td class="cvs-note">адрес сервера базы данных (параметр Server источника данных)</td>
+			</tr>
+			<tr>
+				<td>Путь к БД</td>
+				<td class="cvs-val"><?php echo HTML::chars($path); ?></td>
+				<td class="cvs-note">файл базы данных на сервере (параметр Database источника данных)</td>
+			</tr>
+			<tr>
+				<td>Состояние</td>
+				<td class="cvs-val"><?php echo $state; ?></td>
+				<td class="cvs-note">результат проверки подключения при загрузке страницы</td>
+			</tr>
+			<tr>
+				<td>Таблица <?php echo HTML::chars($table_name); ?></td>
+				<td class="cvs-val"><?php echo $table_state; ?></td>
+				<td class="cvs-note"><?php echo $table_note; ?></td>
+			</tr>
+		</table>
+	</div>
+</div>

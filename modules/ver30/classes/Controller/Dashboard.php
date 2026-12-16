@@ -92,6 +92,29 @@ public function action_index()
 }	
 
 	/**
+	 * Памятка «Отладка и тестирование»: перевод ворот на эмулятор,
+	 * запуск эмулятора и наблюдение за событиями.
+	 *
+	 * URL: dashboard/debug
+	 *
+	 * @return  void
+	 */
+	public function action_debug()
+	{
+		$cfg = Kohana::$config->load('config');
+		$mptemu = Kohana::$config->load('mptemu');
+
+		$view = View::factory('dashboard/debug', array(
+			'testMode'    => (bool) $cfg->get('testMode', false),
+			'debug'       => (bool) $cfg->get('debug', false),
+			'config_path' => $this->_config_path('config'),
+			'aliases'     => $mptemu->get('aliases', array()),
+		));
+
+		$this->response->body($view->render());
+	}
+
+	/**
 	 * Тест настроек MQTT — вызывается кнопкой "Тест MQTT" на панели.
 	 *
 	 * Проверяет TCP-доступность брокера, подключение (CONNECT) и публикует

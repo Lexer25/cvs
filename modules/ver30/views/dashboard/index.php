@@ -1,61 +1,106 @@
 <?php defined('SYSPATH') or die('No direct script access.'); ?>
-<h3>Модуль интеграции системы распознавания государственных регистрационных знаков CVS и СКУД Артонит Сити.</h3>
-<p>
-	www.artsec.ru<br>
-	2022-<?php echo $year; ?><br>
-	Ver:<?php echo HTML::chars($version); ?><br>
-	<?php echo HTML::anchor('guide', 'guide'); ?> | <?php echo HTML::anchor('adtablo', 'менеджер рекламы AdTablo'); ?>
-</p>
+<?php echo View::factory('dashboard/style')->render(); ?>
 
-<p>
-	<b>Тестирование</b><br>
-	Для имитации проезда идентификаторов необходимо и достаточно запусть файл C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat<br>
-	На рабочем месте охраны https://localhost/parkresident/index.php/rmo наблюдать появление события.<br><br>
-	<b>Режимы работы интегратора CVS</b><br>
-	testMode - проезд разрешен по любому идентификатору, даже если его нет в базе данных. Этот режим следует использовать при отладке и пуско-наладке.<br>
-	debugMode - в этом режиме команды на контроллеры и табло не передаются. Этот режим следует использовать при отладке и пуско-наладке при отключенном оборудовании.<br>
-	<b>Внимание!</b><br>Если на Рабочем месте охраны в колонке comment указано debug_ON, то изменить настройку debug в файле C:\xampp\htdocs\cvs\modules\ver30\config\config.php.<br><br>
-</p>
+<div class="cvs-page">
+	<div class="cvs-head">
+		<div>
+			<h1>Модуль интеграции CVS и СКУД Артонит Сити</h1>
+			<div class="cvs-sub">www.artsec.ru · 2022–<?php echo HTML::chars($year); ?> · Ver:<?php echo HTML::chars($version); ?></div>
+		</div>
+		<div class="cvs-badges">
+			<span class="cvs-badge info"><?php echo HTML::anchor('dashboard/debug', 'Отладка и тестирование'); ?></span>
+			<span class="cvs-badge info"><?php echo HTML::anchor('guide', 'guide'); ?></span>
+			<span class="cvs-badge info"><?php echo HTML::anchor('adtablo', 'менеджер рекламы AdTablo'); ?></span>
+		</div>
+	</div>
 
-<?php echo View::factory('dashboard/db', array('info' => $db_info, 'check' => $db_check, 'short' => $short))->render(); ?>
+	<div class="cvs-card">
+		<div class="cvs-card-head"><h2>Тестирование и режимы работы</h2></div>
+		<div class="cvs-card-body">
+			<div class="cvs-modes">
+				<div>
+					<h3>Тестирование</h3>
+					<p>Для имитации проезда идентификаторов необходимо и достаточно запустить файл
+						<span class="cvs-mono">C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat</span></p>
+					<p>На рабочем месте охраны <span class="cvs-mono">https://localhost/parkresident/index.php/rmo</span> наблюдать появление события.</p>
+				</div>
+				<div>
+					<h3>Режимы работы интегратора CVS</h3>
+					<p><b>testMode</b> — проезд разрешен по любому идентификатору, даже если его нет в базе данных. Этот режим следует использовать при отладке и пуско-наладке.</p>
+					<p><b>debugMode</b> — в этом режиме команды на контроллеры и табло не передаются. Этот режим следует использовать при отладке и пуско-наладке при отключенном оборудовании.</p>
+				</div>
+				<div>
+					<h3>Внимание!</h3>
+					<p class="cvs-warn">Если на Рабочем месте охраны в колонке comment указано debug_ON, то изменить настройку debug в файле
+						<span class="cvs-mono">C:\xampp\htdocs\cvs\modules\ver30\config\config.php</span>.</p>
+				</div>
+			</div>
+		</div>
+	</div>
 
-<p><b>Текущие настройки (C:\xampp\htdocs\cvs\modules\ver30\config\config.php)</b></p>
-<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;margin-bottom:15px;">
-	<tr>
-		<th align="left">Параметр</th>
-		<th align="left">Значение</th>
-		<th align="left">Описание</th>
-	</tr>
-	<tr>
-		<td colspan="3" align="left" style="background:#f2f2f2;"><b>Общие настройки</b> (<?php echo HTML::chars($config_path); ?>)</td>
-	</tr>
-	<tr>
-		<td>testMode</td>
-		<td><?php echo $testMode ? 'true' : 'false'; ?></td>
-		<td>true - проезд разрешен по любому идентификатору<br>false - рабочий режим.</td>
-	</tr>
-	<tr>
-		<td>debug</td>
-		<td><?php echo $debug ? 'true' : 'false'; ?></td>
-		<td>true - команды на контроллеры и табло не подаются<br>false - рабочий режим.</td>
-	</tr>
-	<tr>
-		<td>reverseGate</td>
-		<td><?php echo HTML::chars($reverseGateStr); ?></td>
-		<td>id ворот, работающих в ревресинов режиме (и на въезд, и на выезд).<br>Если gate находится в этом списке, то щелкнут оба реле</td>
-	</tr>
-</table>
+	<div class="cvs-grid">
+		<div class="cvs-card">
+			<div class="cvs-card-head">
+				<h2>Общие настройки</h2>
+				<span class="cvs-path" title="<?php echo HTML::chars($config_path); ?>"><?php echo HTML::chars($config_path); ?></span>
+			</div>
+			<div class="cvs-card-body">
+				<table class="cvs-table">
+					<tr>
+						<th>Параметр</th>
+						<th>Значение</th>
+						<th>Описание</th>
+					</tr>
+					<tr>
+						<td>testMode</td>
+						<td class="cvs-val"><?php echo $testMode ? 'true' : 'false'; ?></td>
+						<td class="cvs-note">true — проезд разрешен по любому идентификатору<br>false — рабочий режим.</td>
+					</tr>
+					<tr>
+						<td>debug</td>
+						<td class="cvs-val"><?php echo $debug ? 'true' : 'false'; ?></td>
+						<td class="cvs-note">true — команды на контроллеры и табло не подаются<br>false — рабочий режим.</td>
+					</tr>
+					<tr>
+						<td>reverseGate</td>
+						<td class="cvs-val"><?php echo HTML::chars($reverseGateStr); ?></td>
+						<td class="cvs-note">id ворот, работающих в реверсном режиме (и на въезд, и на выезд).<br>Если gate находится в этом списке, то щелкнут оба реле</td>
+					</tr>
+				</table>
+			</div>
+		</div>
 
-<?php echo View::factory('dashboard/mqtt', array('values' => $mqtt_values, 'mqtt_path' => $mqtt_path))->render(); ?>
+		<?php echo View::factory('dashboard/db', array('info' => $db_info, 'check' => $db_check, 'short' => $short))->render(); ?>
 
-<p>
-	<button id="btnTestCvs" type="button">Тест CVS</button>Кнопка «Тест» — отправляет POST на dashboard/exec. При правильной работе ответ 200.<br>
-	<pre id="testResult" style="margin-top:10px;white-space:pre-wrap;"></pre>
-	<button id="btnTestMqtt" type="button">Тест MQTT</button>Кнопка «Тест MQTT» — проверяет брокера через dashboard/testMqtt<br>
-	<pre id="testMqttResult" style="margin-top:10px;white-space:pre-wrap;"></pre>
-	<br>Старт эмулятора: C:\xampp\htdocs\cvs\modules\mptemu\bin\start_mptemu.bat<br>
-	Старт SSE: http://127.0.0.1:8080/cvs/eventsse
-</p>
+		<?php echo View::factory('dashboard/mqtt', array('values' => $mqtt_values, 'mqtt_path' => $mqtt_path))->render(); ?>
+	</div>
+
+	<div class="cvs-card">
+		<div class="cvs-card-head">
+			<h2>Проверка связи</h2>
+			<span class="cvs-hint">POST-запросы выполняются из браузера</span>
+		</div>
+		<div class="cvs-card-body">
+			<div class="cvs-tests">
+				<div class="cvs-test">
+					<div>
+						<button id="btnTestCvs" class="cvs-btn" type="button">Тест CVS</button>
+						<span class="cvs-hint">отправляет POST на dashboard/exec. При правильной работе ответ 200.</span>
+					</div>
+					<pre id="testResult" class="cvs-pre"></pre>
+				</div>
+				<div class="cvs-test">
+					<div>
+						<button id="btnTestMqtt" class="cvs-btn" type="button">Тест MQTT</button>
+						<span class="cvs-hint">проверяет брокера через dashboard/testMqtt</span>
+					</div>
+					<pre id="testMqttResult" class="cvs-pre"></pre>
+				</div>
+			</div>
+		</div>
+	</div>
+
+</div>
 
 <?php
 $payload = json_encode(array('plate' => $testPayload));
