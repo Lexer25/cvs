@@ -19,6 +19,15 @@ class Adtablo_Schema
 	public static $tables = array('AD_SETTING', 'AD_MESSAGES', 'AD_TASKLIST', 'AD_LOG');
 
 	/**
+	 * Обязательные колонки таблиц (для обновления уже установленных таблиц).
+	 *
+	 * @var array
+	 */
+	public static $columns = array(
+		'AD_MESSAGES' => array('MESS_TOP', 'PARAMS_TOP', 'MESS_BOTTOM', 'PARAMS_BOTTOM'),
+	);
+
+	/**
 	 * Путь к SQL-скрипту.
 	 *
 	 * @return string
@@ -88,7 +97,10 @@ class Adtablo_Schema
 	{
 		if (Adtablo_Schema::$_installed === NULL)
 		{
-			Adtablo_Schema::$_installed = (count(Adtablo_Schema::missing()) === 0);
+			Adtablo_Schema::$_installed = (
+				count(Adtablo_Schema::missing()) === 0
+				AND count(Adtablo_Schema::missing_columns()) === 0
+			);
 		}
 
 		return Adtablo_Schema::$_installed;
@@ -112,6 +124,73 @@ class Adtablo_Schema
 		}
 
 		return $missing;
+	}
+
+	/**
+	 * Список отсутствующих колонок (таблица => колонки).
+	 *
+	 * @return array
+	 */
+	public static function missing_columns()
+	{
+		$missing = array();
+
+		foreach (Adtablo_Schema::$columns as $table => $columns)
+		{
+			if ( ! Adtablo_Schema::exists_table($table))
+				continue;
+
+			$existing = Adtablo_Schema::columns($table);
+			$absent   = array();
+
+			foreach ($columns as $column)
+			{
+				if ( ! in_array(strtoupper($column), $existing, TRUE))
+				{
+					$absent[] = $column;
+				}
+			}
+
+			if ( ! empty($absent))
+			{
+				$missing[$table] = $absent;
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * Список колонок таблицы (в верхнем регистре).
+	 *
+	 * @param  string $table
+	 * @return array
+	 */
+	public static function columns($table)
+	{
+		$rows = Adtablo_Db::rows(
+			'SELECT RDB$FIELD_NAME FROM RDB$RELATION_FIELDS WHERE RDB$RELATION_NAME = ? ORDER BY RDB$FIELD_POSITION',
+			array(strtoupper($table))
+		);
+
+		$result = array();
+
+		foreach ($rows as $row)
+		{
+			$result[] = strtoupper(trim($row['RDB$FIELD_NAME']));
+		}
+
+		return $result;
+	}
+
+	/**
+	 * @param  string $table
+	 * @param  string $column
+	 * @return boolean
+	 */
+	public static function exists_column($table, $column)
+	{
+		return in_array(strtoupper($column), Adtablo_Schema::columns($table), TRUE);
 	}
 
 	/**
@@ -219,7 +298,129 @@ class Adtablo_Schema
 
 		Adtablo_Schema::$_installed = NULL;
 
+		$log = array_merge($log, Adtablo_Schema::migrate());
 		$log = array_merge($log, Adtablo_Schema::seed());
+
+		return $log;
+	}
+
+	/**
+	 * Обновление уже установленной БД: две строки объявления.
+	 *
+	 * Старые колонки AD_MESSAGES.MESS/PARAMS (одна строка) переносятся в
+	 * нижнюю строку: MESS_BOTTOM = MESS, PARAMS_BOTTOM = "scroll" + старые
+	 * параметры оформления. Верхняя строка остаётся пустой.
+	 *
+	 * @return array  журнал операций
+	 */
+	public static function migrate()
+	{
+		$log = array();
+
+		if ( ! Adtablo_Schema::exists_table('AD_MESSAGES'))
+			return $log;
+
+		$existing = Adtablo_Schema::columns('AD_MESSAGES');
+
+		$definitions = array(
+			'MESS_TOP'      => 'VARCHAR(255) CHARACTER SET NONE',
+			'PARAMS_TOP'    => 'VARCHAR(255) CHARACTER SET NONE',
+			'MESS_BOTTOM'   => 'VARCHAR(255) CHARACTER SET NONE',
+			'PARAMS_BOTTOM' => 'VARCHAR(255) CHARACTER SET NONE',
+		);
+
+		foreach ($definitions as $column => $ddl)
+		{
+			if (in_array($column, $existing, TRUE))
+			{
+				$log[] = array('sql' => 'COLUMN AD_MESSAGES.'.$column, 'status' => 'skip', 'message' => 'уже существует');
+				continue;
+			}
+
+			try
+			{
+				Adtablo_Db::exec('ALTER TABLE AD_MESSAGES ADD '.$column.' '.$ddl);
+				$existing[] = $column;
+				$log[] = array('sql' => 'COLUMN AD_MESSAGES.'.$column, 'status' => 'ok', 'message' => 'добавлена');
+			}
+			catch (Exception $e)
+			{
+				$log[] = array('sql' => 'COLUMN AD_MESSAGES.'.$column, 'status' => 'error', 'message' => $e->getMessage());
+			}
+		}
+
+		$has_legacy = (in_array('MESS', $existing, TRUE) AND in_array('PARAMS', $existing, TRUE));
+
+		try
+		{
+			$fields = 'ID, MESS_TOP, PARAMS_TOP, MESS_BOTTOM, PARAMS_BOTTOM'.($has_legacy ? ', MESS, PARAMS' : '');
+			$rows = Adtablo_Db::rows('SELECT '.$fields.' FROM AD_MESSAGES ORDER BY ID');
+
+			$changed = 0;
+
+			foreach ($rows as $row)
+			{
+				$id = (int) $row['ID'];
+
+				$top_text      = (string) Arr::get($row, 'MESS_TOP', '');
+				$top_params    = (string) Arr::get($row, 'PARAMS_TOP', '');
+				$bottom_text   = (string) Arr::get($row, 'MESS_BOTTOM', '');
+				$bottom_params = (string) Arr::get($row, 'PARAMS_BOTTOM', '');
+				$old_changed   = FALSE;
+
+				// Переносится только старая строка, если новая нижняя ещё пуста.
+				if ($has_legacy AND $bottom_text === '' AND trim((string) Arr::get($row, 'MESS', '')) !== '')
+				{
+					$bottom_text   = (string) Arr::get($row, 'MESS', '');
+					$bottom_params = (string) Arr::get($row, 'PARAMS', '');
+					$old_changed   = TRUE;
+				}
+
+				if ($top_text !== '' OR $top_params !== '')
+				{
+					$top_params = Adtablo_Text::build_params(
+						Adtablo_Text::mode($top_params, 'fixed'),
+						Adtablo_Text::params_format($top_params)
+					);
+					$old_changed = TRUE;
+				}
+
+				if ($bottom_text !== '' OR $bottom_params !== '')
+				{
+					$bottom_params = Adtablo_Text::build_params(
+						Adtablo_Text::mode($bottom_params, 'scroll'),
+						Adtablo_Text::params_format($bottom_params)
+					);
+					$old_changed = TRUE;
+				}
+
+				if ( ! $old_changed)
+					continue;
+
+				if ($top_params === (string) Arr::get($row, 'PARAMS_TOP', '')
+					AND $bottom_text === (string) Arr::get($row, 'MESS_BOTTOM', '')
+					AND $bottom_params === (string) Arr::get($row, 'PARAMS_BOTTOM', ''))
+				{
+					continue;
+				}
+
+				Adtablo_Db::exec(
+					'UPDATE AD_MESSAGES SET MESS_TOP = ?, PARAMS_TOP = ?, MESS_BOTTOM = ?, PARAMS_BOTTOM = ? WHERE ID = ?',
+					array($top_text, $top_params, $bottom_text, $bottom_params, $id)
+				);
+
+				$changed++;
+			}
+
+			if ($changed > 0)
+			{
+				$log[] = array('sql' => 'MESSAGES 2 LINES', 'status' => 'ok', 'message' => 'перенесено строк: '.$changed);
+			}
+		}
+		catch (Exception $e)
+		{
+			$log[] = array('sql' => 'MESSAGES 2 LINES', 'status' => 'error', 'message' => $e->getMessage());
+		}
 
 		return $log;
 	}
@@ -240,6 +441,8 @@ class Adtablo_Schema
 			'DryRun'         => '0',
 			'CheckInterval'  => '1',
 			'TabloBusyTtl'   => '40',
+			'TopLineParams'    => 'fixed',
+			'BottomLineParams' => 'scroll',
 		);
 
 		foreach ($settings as $name => $value)
@@ -266,12 +469,14 @@ class Adtablo_Schema
 		// Демонстрационные тексты из ТЗ (таблица 2).
 		if ( ! Adtablo_Db::value('SELECT COUNT(*) FROM AD_MESSAGES'))
 		{
+			// ID => array(верхний текст, режим верхней строки, параметры оформления,
+			//             нижний текст, режим нижней строки, параметры оформления)
 			$messages = array(
-				1  => array('%date : %time', ''),
-				14 => array('Аренда машиномест тлф. 8-123-456-7890', '{color:#ffffff}'),
-				15 => array('Продажа машиномест тлф. 9-098-765-4321', ''),
-				16 => array('Фитнес скидки 25%', ''),
-				17 => array('Сдам в аренду машиноместо.', ''),
+				1  => array('%date : %time', 'fixed', '', '', 'scroll', ''),
+				14 => array('8-123-456-7890', 'fixed', '', 'Аренда машиномест', 'scroll', '{color:#ffffff}'),
+				15 => array('9-098-765-4321', 'fixed', '', 'Продажа машиномест', 'scroll', ''),
+				16 => array('', 'fixed', '', 'Фитнес скидки 25%', 'scroll', ''),
+				17 => array('', 'fixed', '', 'Сдам в аренду машиноместо.', 'scroll', ''),
 			);
 
 			foreach ($messages as $id => $message)
@@ -279,8 +484,14 @@ class Adtablo_Schema
 				try
 				{
 					Adtablo_Db::exec(
-						'INSERT INTO AD_MESSAGES (ID, MESS, PARAMS) VALUES (?, ?, ?)',
-						array($id, Adtablo_Text::to_db($message[0]), Adtablo_Text::to_db($message[1]))
+						'INSERT INTO AD_MESSAGES (ID, MESS_TOP, PARAMS_TOP, MESS_BOTTOM, PARAMS_BOTTOM) VALUES (?, ?, ?, ?, ?)',
+						array(
+							$id,
+							Adtablo_Text::to_db($message[0]),
+							Adtablo_Text::to_db(Adtablo_Text::build_params($message[1], $message[2])),
+							Adtablo_Text::to_db($message[3]),
+							Adtablo_Text::to_db(Adtablo_Text::build_params($message[4], $message[5])),
+						)
 					);
 				}
 				catch (Exception $e)

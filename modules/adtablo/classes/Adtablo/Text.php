@@ -7,13 +7,191 @@
  * На табло текст передаётся байтами WIN1251.
  *
  * Подстановки: %date - текущая дата, %time (и $time) - текущее время.
- * Параметры текста (например "{color:#ffffff}") ставятся перед текстом.
+ * Параметры строки (PARAMS_TOP / PARAMS_BOTTOM) начинаются с режима вывода:
+ * "fixed" - фиксированная надпись, "scroll" - бегущая строка. Остаток строки
+ * параметров (например "{color:#ffffff}") ставится перед текстом.
  *
  * @package    adtablo
  * @category   Text
  */
 class Adtablo_Text
 {
+	/**
+	 * Режимы вывода строки (PARAMS_TOP / PARAMS_BOTTOM).
+	 *
+	 * @return array
+	 */
+	public static function modes()
+	{
+		$modes = Kohana::$config->load('adtablo')->get('line_modes');
+
+		if ( ! is_array($modes) OR empty($modes))
+		{
+			$modes = array(
+				'fixed' => array(
+					'label'     => 'Фиксированная надпись',
+					'command'   => 'text',
+					'scrolling' => FALSE,
+				),
+				'scroll' => array(
+					'label'     => 'Бегущая строка',
+					'command'   => 'scrolText',
+					'scrolling' => TRUE,
+				),
+			);
+		}
+
+		return $modes;
+	}
+
+	/**
+	 * Названия режимов для интерфейса: режим => подпись.
+	 *
+	 * @return array
+	 */
+	public static function mode_labels()
+	{
+		$result = array();
+
+		foreach (Adtablo_Text::modes() as $mode => $definition)
+		{
+			$result[$mode] = isset($definition['label']) ? $definition['label'] : $mode;
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Приведение значения параметра к каноническому режиму.
+	 *
+	 * Допустимы "fixed"/"scroll" и алиасы команд протокола ("text"/"scrolText").
+	 *
+	 * @param  string $value
+	 * @param  string $default
+	 * @return string
+	 */
+	public static function normalize_mode($value, $default = 'fixed')
+	{
+		$value = strtolower(trim((string) $value));
+
+		$aliases = array(
+			'fixed'       => 'fixed',
+			'fix'         => 'fixed',
+			'text'        => 'fixed',
+			'stext'       => 'fixed',
+			'fixedtext'   => 'fixed',
+			'scroll'      => 'scroll',
+			'scrolling'   => 'scroll',
+			'scrol'       => 'scroll',
+			'scroltext'   => 'scroll',
+			'scrolltext'  => 'scroll',
+			'running'     => 'scroll',
+		);
+
+		if (isset($aliases[$value]))
+			return $aliases[$value];
+
+		$modes = Adtablo_Text::modes();
+
+		if (isset($modes[$value]))
+			return $value;
+
+		return $default;
+	}
+
+	/**
+	 * Проверка допустимости режима (без подстановки значения по умолчанию).
+	 *
+	 * @param  string $value
+	 * @return boolean
+	 */
+	public static function is_mode($value)
+	{
+		$value = strtolower(trim((string) $value));
+
+		if ($value === '')
+			return FALSE;
+
+		return (Adtablo_Text::normalize_mode($value, NULL) !== NULL);
+	}
+
+	/**
+	 * Разобрать PARAMS строки: режим вывода + параметры оформления.
+	 *
+	 * Если первый токен не является режимом, он считается параметром
+	 * оформления (совместимость со старым форматом "{color:#ffffff}").
+	 *
+	 * @param  string $params
+	 * @param  string $default_mode
+	 * @return array  array('mode', 'format')
+	 */
+	public static function parse_params($params, $default_mode = 'fixed')
+	{
+		$params = trim((string) $params);
+		$default_mode = Adtablo_Text::normalize_mode($default_mode, 'fixed');
+
+		if ($params === '')
+		{
+			return array('mode' => $default_mode, 'format' => '');
+		}
+
+		$length = strcspn($params, " \t\r\n");
+		$first  = substr($params, 0, $length);
+		$rest   = trim(substr($params, $length));
+
+		if (Adtablo_Text::is_mode($first))
+		{
+			return array(
+				'mode'   => Adtablo_Text::normalize_mode($first, $default_mode),
+				'format' => $rest,
+			);
+		}
+
+		return array('mode' => $default_mode, 'format' => $params);
+	}
+
+	/**
+	 * Режим строки из PARAMS.
+	 *
+	 * @param  string $params
+	 * @param  string $default_mode
+	 * @return string
+	 */
+	public static function mode($params, $default_mode = 'fixed')
+	{
+		$parsed = Adtablo_Text::parse_params($params, $default_mode);
+
+		return $parsed['mode'];
+	}
+
+	/**
+	 * Параметры оформления строки (без режима).
+	 *
+	 * @param  string $params
+	 * @return string
+	 */
+	public static function params_format($params)
+	{
+		$parsed = Adtablo_Text::parse_params($params, 'fixed');
+
+		return $parsed['format'];
+	}
+
+	/**
+	 * Собрать PARAMS из режима и параметров оформления.
+	 *
+	 * @param  string $mode
+	 * @param  string $format
+	 * @return string
+	 */
+	public static function build_params($mode, $format = '')
+	{
+		$mode   = Adtablo_Text::normalize_mode($mode, 'fixed');
+		$format = trim((string) $format);
+
+		return ($format === '') ? $mode : $mode.' '.$format;
+	}
+
 	/**
 	 * UTF-8 -> кодировка БД.
 	 *
@@ -68,7 +246,7 @@ class Adtablo_Text
 	}
 
 	/**
-	 * Подставить дату/время и параметры.
+	 * Подставить дату/время и параметры оформления (режим не выводится).
 	 *
 	 * @param  string   $text   текст (UTF-8)
 	 * @param  string   $params параметры текста, например "{color:#ffffff}"
@@ -88,7 +266,7 @@ class Adtablo_Text
 
 		$result = str_replace(array_keys($replace), array_values($replace), (string) $text);
 
-		$params = trim((string) $params);
+		$params = Adtablo_Text::params_format($params);
 
 		if ($params !== '')
 		{
@@ -102,19 +280,79 @@ class Adtablo_Text
 	/**
 	 * Текст для табло в байтах WIN1251.
 	 *
-	 * @param  array    $message строка AD_MESSAGES (MESS/PARAMS в UTF-8)
+	 * @param  array    $message строка AD_MESSAGES (TEXT/PARAMS в UTF-8)
 	 * @param  integer  $now
 	 * @return string
 	 */
 	public static function for_tablo(array $message, $now = NULL)
 	{
 		$text = Adtablo_Text::render(
-			Arr::get($message, 'TEXT', ''),
-			Arr::get($message, 'PARAMS', ''),
+			Arr::get($message, 'BOTTOM_TEXT', Arr::get($message, 'TEXT', '')),
+			Arr::get($message, 'BOTTOM_PARAMS', Arr::get($message, 'PARAMS', '')),
 			$now
 		);
 
 		return Adtablo_Text::to_db($text);
+	}
+
+	/**
+	 * Подготовить две строки объявления для табло.
+	 *
+	 * @param  array   $message строка AD_MESSAGES (поля TOP_ и BOTTOM_ в UTF-8)
+	 * @param  integer $now
+	 * @param  integer $max     максимальная длина строки в байтах БД (0 - без ограничения)
+	 * @return array   top/bottom => array('mode', 'text' в байтах БД, 'display' в UTF-8)
+	 */
+	public static function tablo_lines(array $message, $now = NULL, $max = 0)
+	{
+		$result = array();
+
+		foreach (array('top' => 'TOP', 'bottom' => 'BOTTOM') as $line => $prefix)
+		{
+			$text   = Arr::get($message, $prefix.'_TEXT', '');
+			$params = Arr::get($message, $prefix.'_PARAMS', '');
+			$mode   = Arr::get($message, $prefix.'_MODE', ($line === 'top') ? 'fixed' : 'scroll');
+
+			$mode     = Adtablo_Text::mode($params, $mode);
+			$rendered = Adtablo_Text::render($text, $params, $now);
+			$raw      = Adtablo_Text::to_db($rendered);
+
+			$max = (int) $max;
+
+			if ($max > 0 AND strlen($raw) > $max)
+			{
+				$raw      = substr($raw, 0, $max);
+				$rendered = Adtablo_Text::from_db($raw);
+			}
+
+			$result[$line] = array(
+				'mode'    => $mode,
+				'text'    => $raw,
+				'display' => $rendered,
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Человекочитаемая подпись двух строк (для журнала, панели, списков).
+	 *
+	 * @param  string $top
+	 * @param  string $bottom
+	 * @return string
+	 */
+	public static function lines_text($top, $bottom)
+	{
+		$parts = array();
+
+		if ((string) $top !== '')
+			$parts[] = (string) $top;
+
+		if ((string) $bottom !== '')
+			$parts[] = (string) $bottom;
+
+		return implode(' / ', $parts);
 	}
 
 	/**

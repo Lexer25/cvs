@@ -283,16 +283,14 @@ class Adtablo_Dispatcher
 			return array('status' => 'error', 'error' => 'текст #'.$task['ID_MESS'].' не найден');
 		}
 
-		$text = Adtablo_Text::render($message['TEXT'], $message['PARAMS'], $now);
-		$raw  = Adtablo_Text::to_db($text);
-
 		$max = (int) Kohana::$config->load('adtablo')->get('max_text_length', 240);
 
-		if ($max > 0 AND strlen($raw) > $max)
-		{
-			$raw  = substr($raw, 0, $max);
-			$text = Adtablo_Text::from_db($raw);
-		}
+		// Объявление состоит из двух строк, у каждой свой режим и параметры.
+		$lines_data = Adtablo_Text::tablo_lines($message, $now, $max);
+		$text       = Adtablo_Text::lines_text(
+			$lines_data['top']['display'],
+			$lines_data['bottom']['display']
+		);
 
 		$duration = (int) $task['DURATION'];
 
@@ -325,7 +323,10 @@ class Adtablo_Dispatcher
 			}
 
 			$tablo = new Adtablo_Tablo($tablo_row['IP'], $tablo_row['PORT']);
-			$tablo->show($raw);
+			$tablo->show_lines(array(
+				'top'    => array('mode' => $lines_data['top']['mode'],    'text' => $lines_data['top']['text']),
+				'bottom' => array('mode' => $lines_data['bottom']['mode'], 'text' => $lines_data['bottom']['text']),
+			));
 
 			$sent = $tablo->ok();
 
@@ -368,6 +369,8 @@ class Adtablo_Dispatcher
 		$state['task_id']         = (int) $task['ID'];
 		$state['message_id']      = (int) $task['ID_MESS'];
 		$state['text']            = $text;
+		$state['text_top']        = $lines_data['top']['display'];
+		$state['text_bottom']     = $lines_data['bottom']['display'];
 		$state['log_id']          = (int) $log_id;
 		$state['started_at']      = $now;
 		$state['ends_at']         = $now + $duration;
@@ -514,6 +517,8 @@ class Adtablo_Dispatcher
 			'task_id'         => NULL,
 			'message_id'      => NULL,
 			'text'            => '',
+			'text_top'        => '',
+			'text_bottom'     => '',
 			'log_id'          => NULL,
 			'started_at'      => 0,
 			'ends_at'         => 0,

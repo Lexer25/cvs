@@ -47,6 +47,15 @@
 									   value="<?php echo HTML::chars($definition['value']); ?>"
 									   min="<?php echo isset($definition['min']) ? (int) $definition['min'] : 0; ?>"
 									   max="<?php echo isset($definition['max']) ? (int) $definition['max'] : 999999; ?>">
+							<?php elseif ($definition['type'] === 'select'): ?>
+								<select name="<?php echo HTML::chars($name); ?>">
+									<?php foreach ($definition['options'] as $option_value => $option_label): ?>
+										<option value="<?php echo HTML::chars($option_value); ?>"
+											<?php echo ((string) $definition['value'] === (string) $option_value) ? 'selected' : ''; ?>>
+											<?php echo HTML::chars($option_label); ?>
+										</option>
+									<?php endforeach; ?>
+								</select>
 							<?php else: ?>
 								<input type="text" name="<?php echo HTML::chars($name); ?>"
 									   value="<?php echo HTML::chars($definition['value']); ?>">

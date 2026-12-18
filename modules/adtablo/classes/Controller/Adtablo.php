@@ -110,6 +110,8 @@ class Controller_Adtablo extends Controller
 
 		$id     = (int) $this->request->param('id');
 		$errors = array();
+		$runtime = Adtablo_Settings::runtime();
+		$modes   = Adtablo_Text::modes();
 
 		if ($this->request->method() === Request::POST)
 		{
@@ -117,9 +119,13 @@ class Controller_Adtablo extends Controller
 				return;
 
 			$values = array(
-				'ID'     => $id,
-				'TEXT'   => trim((string) $this->request->post('text')),
-				'PARAMS' => trim((string) $this->request->post('params')),
+				'ID'          => $id,
+				'TOP_TEXT'    => trim((string) $this->request->post('top_text')),
+				'TOP_MODE'    => trim((string) $this->request->post('top_mode')),
+				'TOP_FORMAT'  => trim((string) $this->request->post('top_format')),
+				'BOTTOM_TEXT'   => trim((string) $this->request->post('bottom_text')),
+				'BOTTOM_MODE'   => trim((string) $this->request->post('bottom_mode')),
+				'BOTTOM_FORMAT' => trim((string) $this->request->post('bottom_format')),
 			);
 
 			$errors = $this->validate_message($values);
@@ -128,7 +134,7 @@ class Controller_Adtablo extends Controller
 			{
 				try
 				{
-					$saved = Adtablo_Messages::save($id, $values['TEXT'], $values['PARAMS']);
+					$saved = Adtablo_Messages::save($id, $values);
 					$this->flash('success', 'Текст #'.$saved.' сохранён.');
 					$this->redirect_to('adtablo/messages');
 					return;
@@ -151,19 +157,32 @@ class Controller_Adtablo extends Controller
 			}
 
 			$values = array(
-				'ID'     => $id,
-				'TEXT'   => $message['TEXT'],
-				'PARAMS' => $message['PARAMS'],
+				'ID'            => $id,
+				'TOP_TEXT'      => $message['TOP_TEXT'],
+				'TOP_MODE'      => $message['TOP_MODE'],
+				'TOP_FORMAT'    => $message['TOP_FORMAT'],
+				'BOTTOM_TEXT'   => $message['BOTTOM_TEXT'],
+				'BOTTOM_MODE'   => $message['BOTTOM_MODE'],
+				'BOTTOM_FORMAT' => $message['BOTTOM_FORMAT'],
 			);
 		}
 		else
 		{
-			$values = array('ID' => 0, 'TEXT' => '', 'PARAMS' => '');
+			$values = array(
+				'ID'            => 0,
+				'TOP_TEXT'      => '',
+				'TOP_MODE'      => $runtime['TopLineParams'],
+				'TOP_FORMAT'    => '',
+				'BOTTOM_TEXT'   => '',
+				'BOTTOM_MODE'   => $runtime['BottomLineParams'],
+				'BOTTOM_FORMAT' => '',
+			);
 		}
 
 		$this->_page('message_form', array(
 			'values' => $values,
 			'errors' => $errors,
+			'modes'  => $modes,
 		), $id ? 'Текст #'.$id : 'Новый текст', 'messages');
 	}
 
@@ -510,8 +529,8 @@ class Controller_Adtablo extends Controller
 			$custom     = trim((string) $this->request->post('text'));
 			$id_tablo   = (int) $this->request->post('id_tablo');
 
-			$text   = $custom;
-			$params = '';
+			$message = NULL;
+			$text    = $custom;
 
 			if ($text === '' AND $id_message)
 			{
@@ -519,9 +538,20 @@ class Controller_Adtablo extends Controller
 
 				if ($message)
 				{
-					$text   = $message['TEXT'];
-					$params = $message['PARAMS'];
+					$text = $message['TEXT'];
 				}
+			}
+			elseif ($text !== '')
+			{
+				// Свой текст выводится бегущей строкой в нижнюю строку.
+				$message = array(
+					'TOP_TEXT'      => '',
+					'TOP_PARAMS'    => 'fixed',
+					'TOP_MODE'      => 'fixed',
+					'BOTTOM_TEXT'   => $text,
+					'BOTTOM_PARAMS' => 'scroll',
+					'BOTTOM_MODE'   => 'scroll',
+				);
 			}
 
 			if ($text === '')
@@ -548,7 +578,12 @@ class Controller_Adtablo extends Controller
 				}
 				else
 				{
-					$rendered = Adtablo_Text::render($text, $params);
+					$max        = (int) Kohana::$config->load('adtablo')->get('max_text_length', 240);
+					$lines_data = Adtablo_Text::tablo_lines($message, NULL, $max);
+					$rendered   = Adtablo_Text::lines_text(
+						$lines_data['top']['display'],
+						$lines_data['bottom']['display']
+					);
 
 					if ($runtime['DryRun'])
 					{
@@ -557,7 +592,10 @@ class Controller_Adtablo extends Controller
 					else
 					{
 						$tablo = new Adtablo_Tablo($tablo_row['IP'], $tablo_row['PORT']);
-						$tablo->show(Adtablo_Text::to_db($rendered));
+						$tablo->show_lines(array(
+							'top'    => array('mode' => $lines_data['top']['mode'],    'text' => $lines_data['top']['text']),
+							'bottom' => array('mode' => $lines_data['bottom']['mode'], 'text' => $lines_data['bottom']['text']),
+						));
 
 						$sent = array(
 							'ok'    => $tablo->ok(),
@@ -664,6 +702,8 @@ class Controller_Adtablo extends Controller
 						'busy'    => $row['mutex']['busy'],
 						'status'  => $state['status'],
 						'text'    => $state['text'],
+						'text_top'    => $state['text_top'],
+						'text_bottom' => $state['text_bottom'],
 						'ends_in' => $state['ends_at'] > time() ? $state['ends_at'] - time() : 0,
 						'error'   => $state['error'],
 						'updated' => $state['updated_at'] ? date('H:i:s', $state['updated_at']) : '',
@@ -905,6 +945,7 @@ class Controller_Adtablo extends Controller
 	{
 		$result = array(
 			'tables'     => array(),
+			'columns'    => array(),
 			'generators' => array(),
 			'triggers'   => array(),
 		);
@@ -921,6 +962,21 @@ class Controller_Adtablo extends Controller
 			catch (Exception $e)
 			{
 				$result['tables'][$table] = FALSE;
+			}
+		}
+
+		foreach (Adtablo_Schema::$columns as $table => $columns)
+		{
+			foreach ($columns as $column)
+			{
+				try
+				{
+					$result['columns'][$table.'.'.$column] = Adtablo_Schema::exists_column($table, $column);
+				}
+				catch (Exception $e)
+				{
+					$result['columns'][$table.'.'.$column] = FALSE;
+				}
 			}
 		}
 
@@ -1028,21 +1084,35 @@ class Controller_Adtablo extends Controller
 	{
 		$errors = array();
 
-		if ($values['TEXT'] === '')
+		if ($values['TOP_TEXT'] === '' AND $values['BOTTOM_TEXT'] === '')
 		{
-			$errors[] = 'Текст не может быть пустым.';
+			$errors[] = 'Укажите текст хотя бы одной строки объявления.';
 		}
 
 		$max = (int) Kohana::$config->load('adtablo')->get('max_text_length', 240);
 
-		if (Adtablo_Text::length($values['TEXT']) > $max)
+		foreach (array('TOP' => 'верхней', 'BOTTOM' => 'нижней') as $prefix => $line_name)
 		{
-			$errors[] = 'Текст длиннее '.$max.' байт в кодировке табло.';
-		}
+			$mode = Arr::get($values, $prefix.'_MODE', '');
 
-		if ($values['PARAMS'] !== '' AND Adtablo_Text::length($values['PARAMS']) > 255)
-		{
-			$errors[] = 'Параметры текста длиннее 255 байт.';
+			if ( ! Adtablo_Text::is_mode($mode))
+			{
+				$errors[] = 'Параметры '.$line_name.' строки указаны неверно (доступны fixed / scroll).';
+			}
+
+			$params = Adtablo_Text::build_params($mode, Arr::get($values, $prefix.'_FORMAT', ''));
+
+			if (Adtablo_Text::length($params) > 255)
+			{
+				$errors[] = 'Параметры '.$line_name.' строки длиннее 255 байт.';
+			}
+
+			$rendered = Adtablo_Text::render(Arr::get($values, $prefix.'_TEXT', ''), $params);
+
+			if (Adtablo_Text::length($rendered) > $max)
+			{
+				$errors[] = 'Текст '.$line_name.' строки длиннее '.$max.' байт в кодировке табло.';
+			}
 		}
 
 		return $errors;

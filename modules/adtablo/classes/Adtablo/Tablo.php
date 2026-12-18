@@ -106,7 +106,82 @@ class Adtablo_Tablo extends phpTablo
 	}
 
 	/**
-	 * Вывести бегущую строку.
+	 * Вывести строку табло.
+	 *
+	 * Объявление состоит из двух строк: top (верхняя) и bottom (нижняя).
+	 * Режим fixed - фиксированная надпись (команда text), scroll - бегущая
+	 * строка (команда scrolText). Координата строки берётся из секции
+	 * line_positions конфига; для бегущей строки добавляется байт 0x01.
+	 *
+	 * @param  string $line 'top' или 'bottom'
+	 * @param  string $mode 'fixed' или 'scroll'
+	 * @param  string $text байты WIN1251
+	 * @return Adtablo_Tablo
+	 */
+	public function show_line($line, $mode, $text)
+	{
+		$line = ($line === 'top') ? 'top' : 'bottom';
+		$mode = Adtablo_Text::normalize_mode($mode, 'fixed');
+
+		$config    = Kohana::$config->load('adtablo');
+		$positions = $config->get('line_positions', array('top' => "\x00\x00\x02", 'bottom' => "\x08\x00\x02"));
+		$modes     = Adtablo_Text::modes();
+
+		$base       = isset($positions[$line]) ? $positions[$line] : $positions['top'];
+		$definition = isset($modes[$mode]) ? $modes[$mode] : $modes['fixed'];
+
+		$this->command      = $definition['command'];
+		$this->coordinate   = $base.( ! empty($definition['scrolling']) ? "\x01" : '');
+		$this->commandParam = $text;
+
+		return $this->execute();
+	}
+
+	/**
+	 * Очистить одну строку табло (пустая фиксированная надпись).
+	 *
+	 * @param  string $line 'top' или 'bottom'
+	 * @return Adtablo_Tablo
+	 */
+	public function clear_line($line)
+	{
+		return $this->show_line($line, 'fixed', '');
+	}
+
+	/**
+	 * Вывести обе строки объявления.
+	 *
+	 * @param  array $lines array('top' => array('mode', 'text'), 'bottom' => ...)
+	 *                      text - байты WIN1251; пустой текст очищает строку
+	 * @return Adtablo_Tablo
+	 */
+	public function show_lines(array $lines)
+	{
+		foreach (array('top', 'bottom') as $line)
+		{
+			if ( ! array_key_exists($line, $lines))
+				continue;
+
+			$text = (string) Arr::get($lines[$line], 'text', '');
+
+			if ($text === '')
+			{
+				$this->clear_line($line);
+			}
+			else
+			{
+				$this->show_line($line, Arr::get($lines[$line], 'mode', 'fixed'), $text);
+			}
+
+			if ( ! $this->ok())
+				return $this;
+		}
+
+		return $this;
+	}
+
+	/**
+	 * Вывести бегущую строку в нижнюю строку (совместимость со старым кодом).
 	 *
 	 * @param  string $text байты WIN1251
 	 * @return Adtablo_Tablo

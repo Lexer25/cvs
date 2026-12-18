@@ -1,9 +1,10 @@
 <?php defined('SYSPATH') OR die('No direct script access.'); ?>
 <h1>Рекламные тексты</h1>
 <p class="sub">
-	Таблица ad_messages. В тексте можно использовать подстановки <span class="code">%date</span>
-	и <span class="code">%time</span>. Параметры оформления (например
-	<span class="code">{color:#ffffff}</span>) передаются перед текстом.
+	Таблица ad_messages. Каждое объявление состоит из двух строк (верхней и нижней),
+	у каждой строки свои параметры: фиксированная надпись (<span class="code">fixed</span>)
+	или бегущая строка (<span class="code">scroll</span>). В тексте можно использовать
+	подстановки <span class="code">%date</span> и <span class="code">%time</span>.
 </p>
 
 <div class="actions" style="margin-bottom:14px">
@@ -20,8 +21,8 @@
 			<thead>
 			<tr>
 				<th style="width:70px">ID</th>
-				<th>Текст</th>
-				<th>Параметры</th>
+				<th>Верхняя строка</th>
+				<th>Нижняя строка</th>
 				<th>Пример вывода</th>
 				<th class="num">Задач</th>
 				<th style="width:150px"></th>
@@ -34,9 +35,28 @@
 			<?php foreach ($messages as $message): ?>
 				<tr>
 					<td class="mono">#<?php echo (int) $message['ID']; ?></td>
-					<td><?php echo HTML::chars($message['TEXT']); ?></td>
-					<td class="mono"><?php echo $message['PARAMS'] !== '' ? HTML::chars($message['PARAMS']) : '<span class="muted">—</span>'; ?></td>
-					<td class="muted"><?php echo HTML::chars(Adtablo_Text::render($message['TEXT'], '', time())); ?></td>
+					<td>
+						<?php echo $message['TOP_TEXT'] !== '' ? HTML::chars($message['TOP_TEXT']) : '<span class="muted">—</span>'; ?>
+						<div class="muted mono" style="font-size:11px">
+							<?php echo HTML::chars(Adtablo_Text::mode_labels()[$message['TOP_MODE']]); ?>
+							<?php if ($message['TOP_FORMAT'] !== ''): ?>
+								· <?php echo HTML::chars($message['TOP_FORMAT']); ?>
+							<?php endif; ?>
+						</div>
+					</td>
+					<td>
+						<?php echo $message['BOTTOM_TEXT'] !== '' ? HTML::chars($message['BOTTOM_TEXT']) : '<span class="muted">—</span>'; ?>
+						<div class="muted mono" style="font-size:11px">
+							<?php echo HTML::chars(Adtablo_Text::mode_labels()[$message['BOTTOM_MODE']]); ?>
+							<?php if ($message['BOTTOM_FORMAT'] !== ''): ?>
+								· <?php echo HTML::chars($message['BOTTOM_FORMAT']); ?>
+							<?php endif; ?>
+						</div>
+					</td>
+					<td class="muted">
+						<div><?php echo HTML::chars(Adtablo_Text::render($message['TOP_TEXT'], $message['TOP_PARAMS'], time())); ?></div>
+						<div><?php echo HTML::chars(Adtablo_Text::render($message['BOTTOM_TEXT'], $message['BOTTOM_PARAMS'], time())); ?></div>
+					</td>
 					<td class="num"><?php echo (int) $message['TASK_COUNT']; ?></td>
 					<td>
 						<div class="actions">

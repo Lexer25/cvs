@@ -166,7 +166,14 @@
 						<?php endif; ?>
 					</td>
 					<td>
-						<?php echo $state['text'] !== '' ? HTML::chars($state['text']) : '<span class="muted">—</span>'; ?>
+						<?php if ( ! empty($state['text_top']) OR ! empty($state['text_bottom'])): ?>
+							<div><?php echo HTML::chars($state['text_top']); ?></div>
+							<div><?php echo HTML::chars($state['text_bottom']); ?></div>
+						<?php elseif ($state['text'] !== ''): ?>
+							<?php echo HTML::chars($state['text']); ?>
+						<?php else: ?>
+							<span class="muted">—</span>
+						<?php endif; ?>
 					</td>
 					<td class="num">
 						<?php
@@ -231,7 +238,17 @@
 			<?php foreach ($active as $task): ?>
 				<tr>
 					<td class="mono">#<?php echo (int) $task['ID']; ?></td>
-					<td><?php echo HTML::chars($task['TEXT']); ?></td>
+					<td>
+						<?php if ($task['TOP_TEXT'] !== ''): ?>
+							<div><?php echo HTML::chars($task['TOP_TEXT']); ?></div>
+						<?php endif; ?>
+						<?php if ($task['BOTTOM_TEXT'] !== ''): ?>
+							<div><?php echo HTML::chars($task['BOTTOM_TEXT']); ?></div>
+						<?php endif; ?>
+						<?php if ($task['TEXT'] === ''): ?>
+							<span class="muted">—</span>
+						<?php endif; ?>
+					</td>
 					<td>#<?php echo (int) $task['ID_TABLO']; ?></td>
 					<td class="nowrap"><?php echo HTML::chars(Adtablo_Tasks::dates_text($task)); ?></td>
 					<td class="nowrap"><?php echo HTML::chars(Adtablo_Tasks::times_text($task)); ?></td>

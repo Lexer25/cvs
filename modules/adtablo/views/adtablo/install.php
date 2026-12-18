@@ -2,7 +2,8 @@
 <h1>Установка модуля</h1>
 <p class="sub">
 	Создание таблиц ad_setting, ad_messages, ad_taskList и ad_log в базе СКУД (Firebird/InterBase).
-	Установка идемпотентна: существующие объекты не пересоздаются.
+	Установка идемпотентна: существующие объекты не пересоздаются, а уже установленная
+	таблица ad_messages дополняется колонками двух строк объявления.
 </p>
 
 <?php if ($db_error): ?>
@@ -42,6 +43,25 @@
 				<table>
 					<tbody>
 					<?php foreach ($status['tables'] as $name => $exists): ?>
+						<tr>
+							<td class="mono"><?php echo HTML::chars($name); ?></td>
+							<td>
+								<?php if ($exists): ?>
+									<span class="badge ok">есть</span>
+								<?php else: ?>
+									<span class="badge err">нет</span>
+								<?php endif; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+			<div>
+				<h2 style="margin-top:0">Колонки AD_MESSAGES</h2>
+				<table>
+					<tbody>
+					<?php foreach ($status['columns'] as $name => $exists): ?>
 						<tr>
 							<td class="mono"><?php echo HTML::chars($name); ?></td>
 							<td>

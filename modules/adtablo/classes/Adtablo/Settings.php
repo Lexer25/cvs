@@ -66,6 +66,20 @@ class Adtablo_Settings
 				'default' => 40,
 				'hint'    => 'Сколько секунд CVS удерживает табло после своего сообщения (по ТЗ - 40).',
 			),
+			'TopLineParams' => array(
+				'label'   => 'Параметры верхней строки по умолчанию',
+				'type'    => 'select',
+				'options' => Adtablo_Text::mode_labels(),
+				'default' => 'fixed',
+				'hint'    => 'Режим верхней строки нового объявления: фиксированная надпись (например, номер телефона) или бегущая строка. У каждого объявления режим хранится в PARAMS_TOP.',
+			),
+			'BottomLineParams' => array(
+				'label'   => 'Параметры нижней строки по умолчанию',
+				'type'    => 'select',
+				'options' => Adtablo_Text::mode_labels(),
+				'default' => 'scroll',
+				'hint'    => 'Режим нижней строки нового объявления: обычно бегущая строка с рекламным текстом. У каждого объявления режим хранится в PARAMS_BOTTOM.',
+			),
 		);
 	}
 
@@ -210,6 +224,16 @@ class Adtablo_Settings
 				{
 					$value = ((int) $value) ? '1' : '0';
 				}
+				elseif ($definition['type'] === 'select')
+				{
+					$options = isset($definition['options']) ? $definition['options'] : array();
+
+					if ( ! array_key_exists($value, $options))
+					{
+						$errors[] = $definition['label'].': недопустимое значение.';
+						continue;
+					}
+				}
 			}
 
 			if (strlen($value) > 255)
@@ -288,6 +312,14 @@ class Adtablo_Settings
 			'DryRun'        => Adtablo_Settings::get_bool('DryRun', (bool) $config->get('dry_run', FALSE)),
 			'CheckInterval' => max(1, Adtablo_Settings::get_int('CheckInterval', (int) $config->get('check_interval', 1))),
 			'TabloBusyTtl'  => max(5, Adtablo_Settings::get_int('TabloBusyTtl', (int) $config->get('mutex_ttl', 40))),
+			'TopLineParams' => Adtablo_Text::normalize_mode(
+				Adtablo_Settings::get('TopLineParams', $config->get('default_top_params', 'fixed')),
+				'fixed'
+			),
+			'BottomLineParams' => Adtablo_Text::normalize_mode(
+				Adtablo_Settings::get('BottomLineParams', $config->get('default_bottom_params', 'scroll')),
+				'scroll'
+			),
 		);
 	}
 }

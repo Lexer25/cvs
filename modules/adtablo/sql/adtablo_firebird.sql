@@ -23,12 +23,21 @@ CREATE TABLE AD_SETTING (
 )^
 
 -- ---------------------------------------------------------------------------
--- Рекламные тексты (таблица 2 ТЗ: ad_messages)
+-- Рекламные тексты (таблица 2 ТЗ: ad_messages).
+-- Каждое объявление состоит из двух строк:
+--   MESS_TOP / PARAMS_TOP       - верхняя строка и её параметры;
+--   MESS_BOTTOM / PARAMS_BOTTOM - нижняя строка и её параметры.
+-- PARAMS_* начинается с режима вывода:
+--   fixed  - фиксированная надпись (команда text);
+--   scroll - бегущая строка (команда scrolText),
+-- далее может идти оформление, например "{color:#ffffff}".
 -- ---------------------------------------------------------------------------
 CREATE TABLE AD_MESSAGES (
-    ID     INTEGER      NOT NULL,
-    MESS   VARCHAR(255) CHARACTER SET NONE,
-    PARAMS VARCHAR(255) CHARACTER SET NONE,
+    ID            INTEGER      NOT NULL,
+    MESS_TOP      VARCHAR(255) CHARACTER SET NONE,
+    PARAMS_TOP    VARCHAR(255) CHARACTER SET NONE,
+    MESS_BOTTOM   VARCHAR(255) CHARACTER SET NONE,
+    PARAMS_BOTTOM VARCHAR(255) CHARACTER SET NONE,
     CONSTRAINT PK_AD_MESSAGES PRIMARY KEY (ID)
 )^
 

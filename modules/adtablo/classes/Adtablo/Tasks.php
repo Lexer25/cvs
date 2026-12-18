@@ -21,7 +21,7 @@ class Adtablo_Tasks
 	{
 		$rows = Adtablo_Db::rows(
 			'SELECT t.ID, t.ID_MESS, t.STARTDATE, t.STOPDATE, t.STARTTIME, t.STOPTIME,'
-			.' t.ISACTIVE, t.DURATION, t.ID_TABLO, m.MESS, m.PARAMS'
+			.' t.ISACTIVE, t.DURATION, t.ID_TABLO, m.MESS_TOP, m.PARAMS_TOP, m.MESS_BOTTOM, m.PARAMS_BOTTOM'
 			.' FROM AD_TASKLIST t'
 			.' LEFT JOIN AD_MESSAGES m ON m.ID = t.ID_MESS'
 			.' ORDER BY t.ID'
@@ -40,7 +40,7 @@ class Adtablo_Tasks
 	{
 		$row = Adtablo_Db::row(
 			'SELECT t.ID, t.ID_MESS, t.STARTDATE, t.STOPDATE, t.STARTTIME, t.STOPTIME,'
-			.' t.ISACTIVE, t.DURATION, t.ID_TABLO, m.MESS, m.PARAMS'
+			.' t.ISACTIVE, t.DURATION, t.ID_TABLO, m.MESS_TOP, m.PARAMS_TOP, m.MESS_BOTTOM, m.PARAMS_BOTTOM'
 			.' FROM AD_TASKLIST t'
 			.' LEFT JOIN AD_MESSAGES m ON m.ID = t.ID_MESS'
 			.' WHERE t.ID = ?',
@@ -69,7 +69,7 @@ class Adtablo_Tasks
 
 		$rows = Adtablo_Db::rows(
 			'SELECT t.ID, t.ID_MESS, t.STARTDATE, t.STOPDATE, t.STARTTIME, t.STOPTIME,'
-			.' t.ISACTIVE, t.DURATION, t.ID_TABLO, m.MESS, m.PARAMS'
+			.' t.ISACTIVE, t.DURATION, t.ID_TABLO, m.MESS_TOP, m.PARAMS_TOP, m.MESS_BOTTOM, m.PARAMS_BOTTOM'
 			.' FROM AD_TASKLIST t'
 			.' LEFT JOIN AD_MESSAGES m ON m.ID = t.ID_MESS'
 			.' WHERE t.ISACTIVE = 1 AND t.ID_TABLO = ?'
@@ -211,6 +211,14 @@ class Adtablo_Tasks
 
 		foreach ($rows as $row)
 		{
+			$top_text   = Adtablo_Text::from_db(Arr::get($row, 'MESS_TOP', ''));
+			$top_params = Adtablo_Text::from_db(Arr::get($row, 'PARAMS_TOP', ''));
+			$bottom_text   = Adtablo_Text::from_db(Arr::get($row, 'MESS_BOTTOM', ''));
+			$bottom_params = Adtablo_Text::from_db(Arr::get($row, 'PARAMS_BOTTOM', ''));
+
+			$top_parsed    = Adtablo_Text::parse_params($top_params, 'fixed');
+			$bottom_parsed = Adtablo_Text::parse_params($bottom_params, 'scroll');
+
 			$result[] = array(
 				'ID'        => (int) $row['ID'],
 				'ID_MESS'   => (int) $row['ID_MESS'],
@@ -221,8 +229,15 @@ class Adtablo_Tasks
 				'ISACTIVE'  => (int) $row['ISACTIVE'],
 				'DURATION'  => (int) $row['DURATION'],
 				'ID_TABLO'  => (int) $row['ID_TABLO'],
-				'TEXT'      => Adtablo_Text::from_db(Arr::get($row, 'MESS', '')),
-				'PARAMS'    => Adtablo_Text::from_db(Arr::get($row, 'PARAMS', '')),
+				'TOP_TEXT'   => $top_text,
+				'TOP_PARAMS' => $top_params,
+				'TOP_MODE'   => $top_parsed['mode'],
+				'TOP_FORMAT' => $top_parsed['format'],
+				'BOTTOM_TEXT'   => $bottom_text,
+				'BOTTOM_PARAMS' => $bottom_params,
+				'BOTTOM_MODE'   => $bottom_parsed['mode'],
+				'BOTTOM_FORMAT' => $bottom_parsed['format'],
+				'TEXT'      => Adtablo_Text::lines_text($top_text, $bottom_text),
 			);
 		}
 

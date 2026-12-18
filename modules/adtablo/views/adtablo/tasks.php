@@ -36,9 +36,18 @@
 				<tr>
 					<td class="mono">#<?php echo (int) $task['ID']; ?></td>
 					<td>
-						<?php echo HTML::chars($task['TEXT']); ?>
-						<?php if ($task['PARAMS'] !== ''): ?>
-							<div class="muted mono" style="font-size:11px"><?php echo HTML::chars($task['PARAMS']); ?></div>
+						<?php if ($task['TOP_TEXT'] !== ''): ?>
+							<div><?php echo HTML::chars($task['TOP_TEXT']); ?>
+								<span class="muted" style="font-size:11px">(<?php echo HTML::chars(Adtablo_Text::mode_labels()[$task['TOP_MODE']]); ?>)</span>
+							</div>
+						<?php endif; ?>
+						<?php if ($task['BOTTOM_TEXT'] !== ''): ?>
+							<div><?php echo HTML::chars($task['BOTTOM_TEXT']); ?>
+								<span class="muted" style="font-size:11px">(<?php echo HTML::chars(Adtablo_Text::mode_labels()[$task['BOTTOM_MODE']]); ?>)</span>
+							</div>
+						<?php endif; ?>
+						<?php if ($task['TEXT'] === ''): ?>
+							<span class="muted">—</span>
 						<?php endif; ?>
 					</td>
 					<td class="nowrap"><?php echo HTML::chars(Adtablo_Tasks::dates_text($task)); ?></td>

@@ -150,7 +150,7 @@ class Adtablo_Log
 
 		$rows = Adtablo_Db::rows(
 			'SELECT FIRST '.$limit.' SKIP '.$offset.' l.ID, l.ID_TASK, l.START, l.INTERRUPT,'
-			.' l.EXTERNALMESS, l.ID_TABLO, m.MESS'
+			.' l.EXTERNALMESS, l.ID_TABLO, m.MESS_TOP, m.MESS_BOTTOM'
 			.' FROM AD_LOG l'
 			.' LEFT JOIN AD_TASKLIST t ON t.ID = l.ID_TASK'
 			.' LEFT JOIN AD_MESSAGES m ON m.ID = t.ID_MESS'
@@ -179,7 +179,7 @@ class Adtablo_Log
 
 		$rows = Adtablo_Db::rows(
 			'SELECT FIRST '.$limit.' l.ID, l.ID_TASK, l.START, l.INTERRUPT, l.EXTERNALMESS,'
-			.' l.ID_TABLO, m.MESS'
+			.' l.ID_TABLO, m.MESS_TOP, m.MESS_BOTTOM'
 			.' FROM AD_LOG l'
 			.' LEFT JOIN AD_TASKLIST t ON t.ID = l.ID_TASK'
 			.' LEFT JOIN AD_MESSAGES m ON m.ID = t.ID_MESS'
@@ -238,9 +238,12 @@ class Adtablo_Log
 
 			$external = Adtablo_Text::from_db(Arr::get($row, 'EXTERNALMESS', ''));
 
+			$top    = Adtablo_Text::from_db(Arr::get($row, 'MESS_TOP', ''));
+			$bottom = Adtablo_Text::from_db(Arr::get($row, 'MESS_BOTTOM', ''));
+
 			$text = ($external !== '')
 				? $external
-				: Adtablo_Text::from_db(Arr::get($row, 'MESS', ''));
+				: Adtablo_Text::lines_text($top, $bottom);
 
 			$duration = 0;
 
