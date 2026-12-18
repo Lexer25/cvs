@@ -224,6 +224,10 @@ $tablo->setMutex('tabloBusy_'.$cvs->id_gate, 40);
 Все изменяющие действия — POST с CSRF-токеном Kohana. Ссылка на модуль
 добавлена на главную страницу CVS.
 
+Шаблоны модуля оформлены на Bootstrap CSS v5.3.9: локальная копия
+`static/css/bootstrap.min.css` подключается в `views/adtablo/template.php`.
+Bootstrap JavaScript для работы интерфейса не требуется.
+
 ### Параметры (AD_SETTING)
 
 | Имя | По умолчанию | Смысл |

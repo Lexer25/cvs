@@ -15,25 +15,29 @@ $params = array(
 	'down_ttl'        => 'пауза после неудачного подключения к брокеру, сек',
 );
 ?>
-<div class="cvs-card">
-	<div class="cvs-card-head">
-		<h2>MQTT</h2>
-		<span class="cvs-path" title="<?php echo HTML::chars($mqtt_path); ?>"><?php echo HTML::chars($mqtt_path); ?></span>
+<div class="card mb-2">
+	<div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-1 py-1 px-2">
+		<h2 class="small fw-semibold mb-0">MQTT</h2>
+		<span class="font-monospace small text-body-secondary text-truncate d-inline-block mw-100" title="<?php echo HTML::chars($mqtt_path); ?>"><?php echo HTML::chars($mqtt_path); ?></span>
 	</div>
-	<div class="cvs-card-body">
-		<table class="cvs-table">
+	<div class="table-responsive">
+		<table class="table table-sm table-hover align-middle small mb-0">
+			<thead>
 			<tr>
-				<th>Параметр</th>
-				<th>Значение</th>
-				<th>Описание</th>
+				<th scope="col">Параметр</th>
+				<th scope="col">Значение</th>
+				<th scope="col">Описание</th>
 			</tr>
-<?php foreach ($params as $key => $note): ?>
-			<tr>
-				<td><?php echo HTML::chars($key); ?></td>
-				<td class="cvs-val"><?php echo HTML::chars(Arr::get($values, $key, '—')); ?></td>
-				<td class="cvs-note"><?php echo $note; ?></td>
-			</tr>
-<?php endforeach; ?>
+			</thead>
+			<tbody>
+			<?php foreach ($params as $key => $note): ?>
+				<tr>
+					<td class="text-nowrap"><?php echo HTML::chars($key); ?></td>
+					<td class="fw-semibold"><?php echo HTML::chars(Arr::get($values, $key, '—')); ?></td>
+					<td class="small text-body-secondary"><?php echo $note; ?></td>
+				</tr>
+			<?php endforeach; ?>
+			</tbody>
 		</table>
 	</div>
 </div>

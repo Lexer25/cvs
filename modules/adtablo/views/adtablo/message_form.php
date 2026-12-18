@@ -1,14 +1,14 @@
 <?php defined('SYSPATH') OR die('No direct script access.'); ?>
-<h1><?php echo $values['ID'] ? 'Текст #'.(int) $values['ID'] : 'Новый текст'; ?></h1>
-<p class="sub">
+<h1 class="h5 mb-1"><?php echo $values['ID'] ? 'Текст #'.(int) $values['ID'] : 'Новый текст'; ?></h1>
+<p class="small text-body-secondary mb-2">
 	Таблица ad_messages. Объявление состоит из двух строк: верхней и нижней.
 	У каждой строки свой текст и свои параметры (режим вывода fixed / scroll).
 	Текст передаётся на табло в кодировке WIN1251.
 </p>
 
 <?php if ( ! empty($errors)): ?>
-	<div class="errors">
-		<ul>
+	<div class="alert alert-danger py-2 small mb-2" role="alert">
+		<ul class="mb-0 ps-3">
 			<?php foreach ($errors as $error): ?>
 				<li><?php echo HTML::chars($error); ?></li>
 			<?php endforeach; ?>
@@ -16,87 +16,101 @@
 	</div>
 <?php endif; ?>
 
-<div class="panel">
-	<div class="panel-body">
-		<form method="post" action="<?php echo URL::site('adtablo/message'.($values['ID'] ? '/'.(int) $values['ID'] : '')); ?>">
-			<input type="hidden" name="token" value="<?php echo HTML::chars(Security::token()); ?>">
+<form method="post" action="<?php echo URL::site('adtablo/message'.($values['ID'] ? '/'.(int) $values['ID'] : '')); ?>">
+	<input type="hidden" name="token" value="<?php echo HTML::chars(Security::token()); ?>">
 
-			<h2 style="margin-top:0">Верхняя строка</h2>
-			<div class="field">
-				<label for="top_text">Текст верхней строки</label>
-				<textarea id="top_text" name="top_text" maxlength="500"><?php echo HTML::chars($values['TOP_TEXT']); ?></textarea>
-				<div class="hint">
-					Например, номер телефона. Подстановки: <span class="code">%date</span> — текущая дата,
-					<span class="code">%time</span> — текущее время.
-					Ограничение: <?php echo (int) Kohana::$config->load('adtablo')->get('max_text_length', 240); ?> байт.
+	<div class="row g-2 mb-2">
+		<div class="col-lg-6">
+			<div class="card h-100">
+				<div class="card-header py-1 px-2">
+					<h2 class="small fw-semibold mb-0">Верхняя строка</h2>
 				</div>
-			</div>
+				<div class="card-body p-2">
+					<div class="mb-2">
+						<label for="top_text" class="form-label small mb-1">Текст верхней строки</label>
+						<textarea id="top_text" name="top_text" class="form-control form-control-sm" rows="2" maxlength="500"><?php echo HTML::chars($values['TOP_TEXT']); ?></textarea>
+						<div class="form-text">
+							Например, номер телефона. Подстановки: <code>%date</code> — текущая дата,
+							<code>%time</code> — текущее время.
+							Ограничение: <?php echo (int) Kohana::$config->load('adtablo')->get('max_text_length', 240); ?> байт.
+						</div>
+					</div>
 
-			<div class="row2">
-				<div class="field">
-					<label for="top_mode">Параметры верхней строки</label>
-					<select id="top_mode" name="top_mode">
-						<?php foreach ($modes as $mode => $definition): ?>
-							<option value="<?php echo HTML::chars($mode); ?>" <?php echo ($values['TOP_MODE'] === $mode) ? 'selected' : ''; ?>>
-								<?php echo HTML::chars($definition['label']); ?>
-							</option>
-						<?php endforeach; ?>
-					</select>
-					<div class="hint"><span class="code">fixed</span> — фиксированная надпись, <span class="code">scroll</span> — бегущая строка.</div>
-				</div>
-				<div class="field">
-					<label for="top_format">Оформление верхней строки</label>
-					<input id="top_format" type="text" name="top_format" value="<?php echo HTML::chars($values['TOP_FORMAT']); ?>" placeholder="{color:#ffffff}">
-					<div class="hint">Необязательно. Передаётся перед текстом строки.</div>
-				</div>
-			</div>
-
-			<h2>Нижняя строка</h2>
-			<div class="field">
-				<label for="bottom_text">Текст нижней строки</label>
-				<textarea id="bottom_text" name="bottom_text" maxlength="500"><?php echo HTML::chars($values['BOTTOM_TEXT']); ?></textarea>
-				<div class="hint">
-					Например, рекламный текст. Подстановки: <span class="code">%date</span>,
-					<span class="code">%time</span>. Ограничение: <?php echo (int) Kohana::$config->load('adtablo')->get('max_text_length', 240); ?> байт.
-				</div>
-			</div>
-
-			<div class="row2">
-				<div class="field">
-					<label for="bottom_mode">Параметры нижней строки</label>
-					<select id="bottom_mode" name="bottom_mode">
-						<?php foreach ($modes as $mode => $definition): ?>
-							<option value="<?php echo HTML::chars($mode); ?>" <?php echo ($values['BOTTOM_MODE'] === $mode) ? 'selected' : ''; ?>>
-								<?php echo HTML::chars($definition['label']); ?>
-							</option>
-						<?php endforeach; ?>
-					</select>
-					<div class="hint"><span class="code">fixed</span> — фиксированная надпись, <span class="code">scroll</span> — бегущая строка.</div>
-				</div>
-				<div class="field">
-					<label for="bottom_format">Оформление нижней строки</label>
-					<input id="bottom_format" type="text" name="bottom_format" value="<?php echo HTML::chars($values['BOTTOM_FORMAT']); ?>" placeholder="{color:#ffffff}">
-					<div class="hint">Необязательно. Например, цвет бегущей строки.</div>
-				</div>
-			</div>
-
-			<div class="panel" style="margin:0 0 16px;background:#f7f9fc">
-				<div class="panel-body">
-					<div class="label" style="color:#6b7d90;font-size:11.5px;text-transform:uppercase;font-weight:600">Пример вывода</div>
-					<div style="font-size:15px;margin-top:6px;word-break:break-word">
-						<div id="preview_top"></div>
-						<div id="preview_bottom"></div>
+					<div class="row g-2">
+						<div class="col-sm-6">
+							<label for="top_mode" class="form-label small mb-1">Параметры верхней строки</label>
+							<select id="top_mode" name="top_mode" class="form-select form-select-sm">
+								<?php foreach ($modes as $mode => $definition): ?>
+									<option value="<?php echo HTML::chars($mode); ?>" <?php echo ($values['TOP_MODE'] === $mode) ? 'selected' : ''; ?>>
+										<?php echo HTML::chars($definition['label']); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+							<div class="form-text"><code>fixed</code> — фиксированная надпись, <code>scroll</code> — бегущая строка.</div>
+						</div>
+						<div class="col-sm-6">
+							<label for="top_format" class="form-label small mb-1">Оформление верхней строки</label>
+							<input id="top_format" type="text" name="top_format" class="form-control form-control-sm" value="<?php echo HTML::chars($values['TOP_FORMAT']); ?>" placeholder="{color:#ffffff}">
+							<div class="form-text">Необязательно. Передаётся перед текстом строки.</div>
+						</div>
 					</div>
 				</div>
 			</div>
+		</div>
 
-			<div class="actions">
-				<button class="btn btn-primary" type="submit">Сохранить</button>
-				<a class="btn" href="<?php echo URL::site('adtablo/messages'); ?>">Отмена</a>
+		<div class="col-lg-6">
+			<div class="card h-100">
+				<div class="card-header py-1 px-2">
+					<h2 class="small fw-semibold mb-0">Нижняя строка</h2>
+				</div>
+				<div class="card-body p-2">
+					<div class="mb-2">
+						<label for="bottom_text" class="form-label small mb-1">Текст нижней строки</label>
+						<textarea id="bottom_text" name="bottom_text" class="form-control form-control-sm" rows="2" maxlength="500"><?php echo HTML::chars($values['BOTTOM_TEXT']); ?></textarea>
+						<div class="form-text">
+							Например, рекламный текст. Подстановки: <code>%date</code>,
+							<code>%time</code>. Ограничение: <?php echo (int) Kohana::$config->load('adtablo')->get('max_text_length', 240); ?> байт.
+						</div>
+					</div>
+
+					<div class="row g-2">
+						<div class="col-sm-6">
+							<label for="bottom_mode" class="form-label small mb-1">Параметры нижней строки</label>
+							<select id="bottom_mode" name="bottom_mode" class="form-select form-select-sm">
+								<?php foreach ($modes as $mode => $definition): ?>
+									<option value="<?php echo HTML::chars($mode); ?>" <?php echo ($values['BOTTOM_MODE'] === $mode) ? 'selected' : ''; ?>>
+										<?php echo HTML::chars($definition['label']); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+							<div class="form-text"><code>fixed</code> — фиксированная надпись, <code>scroll</code> — бегущая строка.</div>
+						</div>
+						<div class="col-sm-6">
+							<label for="bottom_format" class="form-label small mb-1">Оформление нижней строки</label>
+							<input id="bottom_format" type="text" name="bottom_format" class="form-control form-control-sm" value="<?php echo HTML::chars($values['BOTTOM_FORMAT']); ?>" placeholder="{color:#ffffff}">
+							<div class="form-text">Необязательно. Например, цвет бегущей строки.</div>
+						</div>
+					</div>
+				</div>
 			</div>
-		</form>
+		</div>
 	</div>
-</div>
+
+	<div class="card border-0 bg-body-secondary mb-2">
+		<div class="card-body py-2 px-2">
+			<div class="small text-body-secondary text-uppercase fw-semibold">Пример вывода</div>
+			<div class="text-break mt-1">
+				<div id="preview_top"></div>
+				<div id="preview_bottom"></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="d-flex flex-wrap gap-1">
+		<button class="btn btn-sm btn-primary" type="submit">Сохранить</button>
+		<a class="btn btn-sm btn-outline-secondary" href="<?php echo URL::site('adtablo/messages'); ?>">Отмена</a>
+	</div>
+</form>
 
 <script>
 (function () {
