@@ -400,6 +400,9 @@ class Model_Cvss extends Model {
 		$tablo=new phpTablo($cvs->tablo_ip, $cvs->tablo_port);
 		//Мьютекс табло: менеджер рекламы AdTablo не выводит рекламу, пока CVS показывает сообщение.
 		$tablo->setMutex('tabloBusy_'.$cvs->id_gate, 40);
+		//Контекст текущего состояния табло: все подтверждённые команды этого проезда
+		//относятся к табло id_gate и источнику CVS.
+		$tablo->setDisplayContext($cvs->id_gate, 'cvs', array('id_gate' => (int) $cvs->id_gate));
 		
 		
 			
@@ -607,7 +610,11 @@ class Model_Cvss extends Model {
 			
 			 
 			 break;
-		 } 
+		 }
+
+		 // Серия команд табло завершена: освобождаем общую блокировку вывода,
+		 // чтобы диспетчер рекламы смог продолжить работу.
+		 $tablo->releaseWriter();
 		
 	}
 	

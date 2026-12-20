@@ -224,18 +224,32 @@ class Controller_Adtablo extends Controller
 		if ( ! $this->ready())
 			return;
 
-		$tasks = Adtablo_Tasks::all();
-		$now   = time();
+		$all_tasks = Adtablo_Tasks::all();
+		$now       = time();
 
-		foreach ($tasks as &$task)
+		foreach ($all_tasks as &$task)
 		{
 			$task['ACTIVE_NOW'] = ($task['ISACTIVE'] AND $task['ID_MESS'] AND Adtablo_Tasks::is_due($task, $now));
 		}
 		unset($task);
 
+		$tablos  = Adtablo_Tablo::available();
+		$filters = $this->task_filters();
+		$tasks   = $this->filter_tasks($all_tasks, $filters, $tablos);
+
+		$has_filters = (
+			$filters['q'] !== ''
+			OR $filters['tablo'] > 0
+			OR $filters['status'] !== ''
+			OR $filters['date'] !== ''
+		);
+
 		$this->_page('tasks', array(
-			'tasks'  => $tasks,
-			'tablos' => Adtablo_Tablo::available(),
+			'tasks'       => $tasks,
+			'total_tasks' => count($all_tasks),
+			'tablos'      => $tablos,
+			'filters'     => $filters,
+			'has_filters' => $has_filters,
 		), 'Расписание рекламы', 'tasks');
 	}
 
@@ -592,10 +606,15 @@ class Controller_Adtablo extends Controller
 					else
 					{
 						$tablo = new Adtablo_Tablo($tablo_row['IP'], $tablo_row['PORT']);
+						$tablo->setDisplayContext($id_tablo, 'manual', array(
+							'message_id' => $custom !== '' ? 0 : $id_message,
+							'custom'     => $custom !== '',
+						));
 						$tablo->show_lines(array(
 							'top'    => array('mode' => $lines_data['top']['mode'],    'text' => $lines_data['top']['text']),
 							'bottom' => array('mode' => $lines_data['bottom']['mode'], 'text' => $lines_data['bottom']['text']),
 						));
+						$tablo->releaseWriter();
 
 						$sent = array(
 							'ok'    => $tablo->ok(),
@@ -692,21 +711,60 @@ class Controller_Adtablo extends Controller
 					);
 				}
 
+				$now = time();
+
 				foreach (Adtablo_Dispatcher::states() as $id => $row)
 				{
-					$state = $row['state'];
+					$state   = $row['state'];
+					$display = $row['display'];
+					$lines   = array();
+
+					foreach ($display['lines'] as $line)
+					{
+						$line['confirmed_at_text'] = $line['confirmed_at']
+							? date('Y-m-d H:i:s', $line['confirmed_at'])
+							: '';
+						$lines[] = $line;
+					}
+
+					$ends_in = Tablo_Display::ends_in($display, $now);
 
 					$out['tablos'][] = array(
-						'id'      => $id,
-						'name'    => $row['tablo'] ? $row['tablo']['NAME'] : 'табло #'.$id,
-						'busy'    => $row['mutex']['busy'],
-						'status'  => $state['status'],
-						'text'    => $state['text'],
-						'text_top'    => $state['text_top'],
-						'text_bottom' => $state['text_bottom'],
-						'ends_in' => $state['ends_at'] > time() ? $state['ends_at'] - time() : 0,
-						'error'   => $state['error'],
-						'updated' => $state['updated_at'] ? date('H:i:s', $state['updated_at']) : '',
+						'id'           => $id,
+						'name'         => $row['tablo'] ? $row['tablo']['NAME'] : 'табло #'.$id,
+						'ip'           => $row['tablo'] ? $row['tablo']['IP'] : '',
+						'port'         => $row['tablo'] ? $row['tablo']['PORT'] : 0,
+						// Содержимое - из общего сервиса подтверждённых команд.
+						'known'        => (bool) $display['known'],
+						'has_state'    => (bool) $display['known'],
+						'source'       => $display['source'],
+						'source_label' => Tablo_Display::source_label($display['source'], $display['source_ref']),
+						'source_ref'   => $display['source_ref'],
+						'content_source_label' => Tablo_Display::content_source_label($display),
+						'updated_at'   => (int) $display['updated_at'],
+						'updated'      => $display['updated_at'] ? date('H:i:s', $display['updated_at']) : '',
+						'lines'        => $lines,
+						'text'         => Tablo_Display::lines_text($display),
+						'text_top'     => Tablo_Display::position_text($display, 'top'),
+						'text_bottom'  => Tablo_Display::position_text($display, 'bottom'),
+						'ends_in'      => $ends_in,
+						'planned_ends_at' => (int) $display['planned_ends_at'],
+						// Мьютекс и диспетчер - отдельно от содержимого табло.
+						'busy'         => $row['mutex']['busy'],
+						'mutex'        => array(
+							'name' => $row['mutex']['name'],
+							'busy' => $row['mutex']['busy'],
+						),
+						'status'       => $state['status'],
+						'dispatcher'   => array(
+							'status'     => $state['status'],
+							'task_id'    => $state['task_id'],
+							'message_id' => $state['message_id'],
+							'error'      => $state['error'],
+							'note'       => $state['note'],
+							'updated_at' => (int) $state['updated_at'],
+						),
+						'error'        => $state['error'],
 					);
 				}
 			}
@@ -1002,6 +1060,106 @@ class Controller_Adtablo extends Controller
 			{
 				$result['triggers'][$trigger] = FALSE;
 			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Фильтры списка задач из GET.
+	 *
+	 * @return array
+	 */
+	protected function task_filters()
+	{
+		$query  = $this->request->query();
+		$q      = array_key_exists('q', $query) ? trim((string) $query['q']) : '';
+		$tablo  = max(0, (int) Arr::get($query, 'tablo', 0));
+		$status = trim((string) Arr::get($query, 'status', ''));
+		$date   = trim((string) Arr::get($query, 'date', ''));
+
+		if ( ! in_array($status, array('', 'active_now', 'enabled', 'disabled'), TRUE))
+		{
+			$status = '';
+		}
+
+		if ($date !== '' AND ( ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) OR ! $this->valid_date($date)))
+		{
+			$date = '';
+		}
+
+		if (function_exists('mb_substr'))
+		{
+			$q = mb_substr($q, 0, 200, 'UTF-8');
+		}
+
+		return array(
+			'q'      => $q,
+			'tablo'  => $tablo,
+			'status' => $status,
+			'date'   => $date,
+		);
+	}
+
+	/**
+	 * Применить фильтры к списку задач.
+	 *
+	 * @param  array $tasks
+	 * @param  array $filters
+	 * @param  array $tablos
+	 * @return array
+	 */
+	protected function filter_tasks(array $tasks, array $filters, array $tablos)
+	{
+		$names = array();
+
+		foreach ($tablos as $tablo)
+		{
+			$names[(int) $tablo['ID']] = $tablo['NAME'];
+		}
+
+		$needle = ($filters['q'] !== '') ? mb_strtolower($filters['q'], 'UTF-8') : '';
+		$result = array();
+
+		foreach ($tasks as $task)
+		{
+			if ($filters['tablo'] > 0 AND (int) $task['ID_TABLO'] !== $filters['tablo'])
+				continue;
+
+			if ($filters['status'] === 'active_now' AND empty($task['ACTIVE_NOW']))
+				continue;
+
+			if ($filters['status'] === 'enabled' AND empty($task['ISACTIVE']))
+				continue;
+
+			if ($filters['status'] === 'disabled' AND ! empty($task['ISACTIVE']))
+				continue;
+
+			if ($filters['date'] !== '')
+			{
+				$start = Adtablo_Tasks::date_value($task['STARTDATE']);
+				$stop  = Adtablo_Tasks::date_value($task['STOPDATE']);
+
+				if ($start !== '' AND $filters['date'] < $start)
+					continue;
+
+				if ($stop !== '' AND $filters['date'] > $stop)
+					continue;
+			}
+
+			if ($needle !== '')
+			{
+				$tablo_id   = (int) $task['ID_TABLO'];
+				$tablo_name = isset($names[$tablo_id]) ? $names[$tablo_id] : '';
+				$haystack   = '#'.$task['ID'].' '.$task['ID'].' #'.$task['ID_MESS'].' '.$task['ID_MESS']
+					.' '.$task['TOP_TEXT'].' '.$task['BOTTOM_TEXT'].' '.$task['TEXT']
+					.' #'.$tablo_id.' '.$tablo_name;
+
+				if (mb_strpos(mb_strtolower($haystack, 'UTF-8'), $needle, 0, 'UTF-8') === FALSE)
+					continue;
+			}
+
+			$result[] = $task;
 		}
 
 		return $result;

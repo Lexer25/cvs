@@ -37,6 +37,31 @@ $update_sql .= "COMMIT;";
 			<code><?php echo HTML::chars($config_path); ?></code>.
 		</div>
 	<?php endif; ?>
+		<div class="card mb-2">
+		<div class="card-header py-1 px-2">
+			<h2 class="small fw-semibold mb-0">Тестирование и режимы работы</h2>
+		</div>
+		<div class="card-body p-2">
+			<div class="row row-cols-1 row-cols-md-3 g-2">
+				<div class="col">
+					<h3 class="small text-uppercase text-body-secondary fw-semibold mb-1">Тестирование</h3>
+					<p class="small mb-2">Для имитации проезда идентификаторов необходимо и достаточно запустить файл
+						<code>C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat</code></p>
+					<p class="small mb-0">На рабочем месте охраны <code>https://localhost/parkresident/index.php/rmo</code> наблюдать появление события.</p>
+				</div>
+				<div class="col">
+					<h3 class="small text-uppercase text-body-secondary fw-semibold mb-1">Режимы работы интегратора CVS</h3>
+					<p class="small mb-2"><strong>testMode</strong> — проезд разрешен по любому идентификатору, даже если его нет в базе данных. Этот режим следует использовать при отладке и пуско-наладке.</p>
+					<p class="small mb-0"><strong>debugMode</strong> — в этом режиме команды на контроллеры и табло не передаются. Этот режим следует использовать при отладке и пуско-наладке при отключенном оборудовании.</p>
+				</div>
+				<div class="col">
+					<h3 class="small text-uppercase text-body-secondary fw-semibold mb-1">Внимание!</h3>
+					<p class="small mb-0 text-danger fw-semibold">Если на Рабочем месте охраны в колонке comment указано debug_ON, то изменить настройку debug в файле
+						<code>C:\xampp\htdocs\cvs\modules\ver30\config\config.php</code>.</p>
+				</div>
+			</div>
+		</div>
+	</div>
 
 	<div class="card mb-2">
 		<div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-1 py-1 px-2">

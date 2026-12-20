@@ -27,13 +27,7 @@
 			<h2 class="small fw-semibold mb-0">Тестирование и режимы работы</h2>
 		</div>
 		<div class="card-body p-2">
-			<div class="row row-cols-1 row-cols-md-3 g-2">
-				<div class="col">
-					<h3 class="small text-uppercase text-body-secondary fw-semibold mb-1">Тестирование</h3>
-					<p class="small mb-2">Для имитации проезда идентификаторов необходимо и достаточно запустить файл
-						<code>C:\xampp\htdocs\cvs\modules\ver30\classes\Task\test_garage_3.bat</code></p>
-					<p class="small mb-0">На рабочем месте охраны <code>https://localhost/parkresident/index.php/rmo</code> наблюдать появление события.</p>
-				</div>
+			<div class="row row-cols-1 row-cols-md-2 g-2">
 				<div class="col">
 					<h3 class="small text-uppercase text-body-secondary fw-semibold mb-1">Режимы работы интегратора CVS</h3>
 					<p class="small mb-2"><strong>testMode</strong> — проезд разрешен по любому идентификатору, даже если его нет в базе данных. Этот режим следует использовать при отладке и пуско-наладке.</p>

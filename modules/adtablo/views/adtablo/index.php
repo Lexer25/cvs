@@ -140,18 +140,19 @@
 			<thead>
 			<tr>
 				<th scope="col">Табло</th>
-				<th scope="col">Мьютекс</th>
-				<th scope="col">Состояние</th>
-				<th scope="col">Текст на табло</th>
+				<th scope="col">Содержимое табло</th>
+				<th scope="col">Источник</th>
 				<th scope="col" class="text-nowrap">До смены</th>
 				<th scope="col" class="text-nowrap">Обновлено</th>
+				<th scope="col">Мьютекс</th>
+				<th scope="col">Диспетчер</th>
 				<th scope="col"><span class="visually-hidden">Действия</span></th>
 			</tr>
 			</thead>
 			<tbody>
 			<?php if (empty($states)): ?>
 				<tr>
-					<td colspan="7" class="text-center text-body-secondary py-2">Табло не найдены: проверьте HL_PARAM и настройку DefaultTablo.</td>
+					<td colspan="8" class="text-center text-body-secondary py-2">Табло не найдены: проверьте HL_PARAM и настройку DefaultTablo.</td>
 				</tr>
 			<?php endif; ?>
 			<?php
@@ -168,8 +169,10 @@
 
 			foreach ($states as $id => $row):
 				$state = $row['state'];
+				$display = $row['display'];
 				$label = Arr::get($labels, $state['status'], array($state['status'], 'text-bg-secondary'));
 				$tablo = $row['tablo'];
+				$ends_in = Tablo_Display::ends_in($display, $server_now);
 			?>
 				<tr>
 					<td>
@@ -177,6 +180,40 @@
 						<?php echo $tablo ? HTML::chars($tablo['NAME']) : '<span class="text-body-secondary">не найдено</span>'; ?>
 						<?php if ($tablo): ?>
 							<div class="small text-body-secondary font-monospace"><?php echo HTML::chars($tablo['IP']); ?>:<?php echo (int) $tablo['PORT']; ?></div>
+						<?php endif; ?>
+					</td>
+					<td class="text-break">
+						<?php if (empty($display['known'])): ?>
+							<span class="text-body-secondary">Нет данных</span>
+						<?php elseif (empty($display['lines'])): ?>
+							<span class="text-body-secondary">Экран очищен</span>
+						<?php else: ?>
+							<?php foreach ($display['lines'] as $line): ?>
+								<div class="tablo-line-text mb-1"><?php echo HTML::chars($line['text']); ?></div>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</td>
+					<td class="text-break">
+						<?php if (empty($display['known'])): ?>
+							<span class="text-body-secondary">—</span>
+						<?php else: ?>
+							<?php echo HTML::chars(Tablo_Display::content_source_label($display)); ?>
+						<?php endif; ?>
+					</td>
+					<td class="text-end text-nowrap">
+						<?php if ($ends_in > 0): ?>
+							<?php echo Adtablo_Text::duration($ends_in); ?>
+						<?php else: ?>
+							<span class="text-body-secondary">—</span>
+						<?php endif; ?>
+					</td>
+					<td class="text-nowrap font-monospace small text-body-secondary">
+						<?php if ($display['updated_at']): ?>
+							<span title="<?php echo HTML::chars(date('d.m.Y H:i:s', $display['updated_at'])); ?>">
+								<?php echo date('H:i:s', $display['updated_at']); ?>
+							</span>
+						<?php else: ?>
+							—
 						<?php endif; ?>
 					</td>
 					<td>
@@ -194,31 +231,6 @@
 						<?php if ( ! empty($state['note']) AND empty($state['error'])): ?>
 							<div class="small text-body-secondary mt-1"><?php echo HTML::chars($state['note']); ?></div>
 						<?php endif; ?>
-					</td>
-					<td class="text-break">
-						<?php if ( ! empty($state['text_top']) OR ! empty($state['text_bottom'])): ?>
-							<div><?php echo HTML::chars($state['text_top']); ?></div>
-							<div><?php echo HTML::chars($state['text_bottom']); ?></div>
-						<?php elseif ($state['text'] !== ''): ?>
-							<?php echo HTML::chars($state['text']); ?>
-						<?php else: ?>
-							<span class="text-body-secondary">—</span>
-						<?php endif; ?>
-					</td>
-					<td class="text-end text-nowrap">
-						<?php
-						if ($state['ends_at'] > $server_now)
-						{
-							echo Adtablo_Text::duration($state['ends_at'] - $server_now);
-						}
-						else
-						{
-							echo '<span class="text-body-secondary">—</span>';
-						}
-						?>
-					</td>
-					<td class="text-nowrap font-monospace small text-body-secondary">
-						<?php echo $state['updated_at'] ? date('H:i:s', $state['updated_at']) : '—'; ?>
 					</td>
 					<td>
 						<?php if ($row['mutex']['busy']): ?>

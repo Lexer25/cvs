@@ -12,8 +12,62 @@
 </p>
 
 <div class="card mb-2">
-	<div class="card-header py-1 px-2">
-		<h2 class="small fw-semibold mb-0">Все задачи (<?php echo count($tasks); ?>)</h2>
+	<div class="card-body p-2">
+		<form method="get" action="<?php echo URL::site('adtablo/tasks'); ?>">
+			<div class="row g-2 align-items-end">
+				<div class="col-sm-6 col-lg-4">
+					<label for="q" class="form-label small mb-1">Поиск</label>
+					<input id="q" type="search" name="q" class="form-control form-control-sm"
+						   value="<?php echo HTML::chars($filters['q']); ?>"
+						   placeholder="ID, задача, текст, табло">
+				</div>
+				<div class="col-sm-6 col-lg-3">
+					<label for="tablo" class="form-label small mb-1">Табло</label>
+					<select id="tablo" name="tablo" class="form-select form-select-sm">
+						<option value="0">все</option>
+						<?php foreach ($tablos as $tablo): ?>
+							<option value="<?php echo (int) $tablo['ID']; ?>" <?php echo ($filters['tablo'] === (int) $tablo['ID']) ? 'selected' : ''; ?>>
+								#<?php echo (int) $tablo['ID']; ?> — <?php echo HTML::chars($tablo['NAME']); ?>
+							</option>
+						<?php endforeach; ?>
+					</select>
+				</div>
+				<div class="col-sm-6 col-lg-2">
+					<label for="status" class="form-label small mb-1">Статус</label>
+					<select id="status" name="status" class="form-select form-select-sm">
+						<option value="">любой</option>
+						<option value="active_now" <?php echo ($filters['status'] === 'active_now') ? 'selected' : ''; ?>>активна сейчас</option>
+						<option value="enabled" <?php echo ($filters['status'] === 'enabled') ? 'selected' : ''; ?>>включена</option>
+						<option value="disabled" <?php echo ($filters['status'] === 'disabled') ? 'selected' : ''; ?>>выключена</option>
+					</select>
+				</div>
+				<div class="col-sm-6 col-lg-3">
+					<label for="date" class="form-label small mb-1">Действует на дату</label>
+					<input id="date" type="date" name="date" class="form-control form-control-sm"
+						   value="<?php echo HTML::chars($filters['date']); ?>">
+				</div>
+			</div>
+
+			<div class="d-flex flex-wrap gap-1 mt-2">
+				<button class="btn btn-sm btn-primary" type="submit">Применить</button>
+				<a class="btn btn-sm btn-outline-secondary" href="<?php echo URL::site('adtablo/tasks'); ?>">Сбросить</a>
+			</div>
+		</form>
+	</div>
+</div>
+
+<div class="card mb-2">
+	<div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-1 py-1 px-2">
+		<h2 class="small fw-semibold mb-0">
+			<?php if ($has_filters): ?>
+				Найдено задач: <?php echo count($tasks); ?> из <?php echo (int) $total_tasks; ?>
+			<?php else: ?>
+				Все задачи (<?php echo count($tasks); ?>)
+			<?php endif; ?>
+		</h2>
+		<?php if ($has_filters): ?>
+			<span class="small text-body-secondary">фильтры применены</span>
+		<?php endif; ?>
 	</div>
 	<div class="table-responsive">
 		<table class="table table-sm table-hover align-middle small mb-0">
@@ -32,7 +86,9 @@
 			<tbody>
 			<?php if (empty($tasks)): ?>
 				<tr>
-					<td colspan="8" class="text-center text-body-secondary py-2">Задач пока нет. Добавьте первую.</td>
+					<td colspan="8" class="text-center text-body-secondary py-2">
+						<?php echo $has_filters ? 'Задач по выбранным фильтрам нет.' : 'Задач пока нет. Добавьте первую.'; ?>
+					</td>
 				</tr>
 			<?php endif; ?>
 			<?php foreach ($tasks as $task): ?>

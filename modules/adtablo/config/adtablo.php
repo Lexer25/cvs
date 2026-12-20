@@ -76,5 +76,5 @@ return array(
 	'allow_web_tick'      => TRUE,
 
 	// Версия модуля.
-	'version'             => '1.1',
+	'version'             => '1.3',
 );

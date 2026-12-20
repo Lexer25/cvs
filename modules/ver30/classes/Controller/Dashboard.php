@@ -427,9 +427,9 @@ public function action_index()
 					->rule('camera', 'Model_cvss::checkCamIsPresent') 
 					->rule('plate', 'not_empty')//значение ГРЗ
 					//->rule('plate', 'regex', array(':value', '/^[A-Za-z\d]{3,10}+$/')) // https://regex101.com/ строго буквы АНГЛ алфавита
-					->rule('plate', 'regex', array(':value', '/^[A-Za-z\d-]{3,10}$/')) // https://regex101.com/ строго буквы АНГЛ алфавита
+					->rule('plate', 'regex', array(':value', '/^[A-Za-z\d-]{3,10}$/')) // https://regex101.com/ строго буквы АНГЛ алфавита. ДОбавлен дефис -
 					;
-		
+		echo Debug::vars('432');exit;
 		if(!$post->check())
 		{
 			

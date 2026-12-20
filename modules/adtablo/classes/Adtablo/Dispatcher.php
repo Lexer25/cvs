@@ -167,7 +167,10 @@ class Adtablo_Dispatcher
 		{
 			if ( ! empty($state['task_id']) OR empty($state['cleared']))
 			{
-				$this->clear_screen($id_tablo, $runtime);
+				if ( ! $this->clear_screen($id_tablo, $runtime))
+				{
+					return array('status' => 'retry', 'message' => 'очистка табло отложена');
+				}
 			}
 
 			$state = $this->default_state();
@@ -246,7 +249,10 @@ class Adtablo_Dispatcher
 		{
 			if ( ! empty($state['task_id']) OR empty($state['cleared']))
 			{
-				$this->clear_screen($id_tablo, $runtime);
+				if ( ! $this->clear_screen($id_tablo, $runtime))
+				{
+					return array('status' => 'retry', 'message' => 'очистка табло отложена');
+				}
 			}
 
 			$state = $this->default_state();
@@ -323,15 +329,34 @@ class Adtablo_Dispatcher
 			}
 
 			$tablo = new Adtablo_Tablo($tablo_row['IP'], $tablo_row['PORT']);
+			$tablo->setDisplayContext(
+				$id_tablo,
+				'adtablo',
+				array(
+					'task_id'    => (int) $task['ID'],
+					'message_id' => (int) $task['ID_MESS'],
+				),
+				array('planned_ends_at' => $now + $duration)
+			);
 			$tablo->show_lines(array(
 				'top'    => array('mode' => $lines_data['top']['mode'],    'text' => $lines_data['top']['text']),
 				'bottom' => array('mode' => $lines_data['bottom']['mode'], 'text' => $lines_data['bottom']['text']),
 			));
 
 			$sent = $tablo->ok();
+			$tablo->releaseWriter();
 
 			if ( ! $sent)
 			{
+				if ($tablo->result === 'Deferred')
+				{
+					return array(
+						'status'  => 'busy',
+						'message' => $tablo->error_text(),
+						'task_id' => $task['ID'],
+					);
+				}
+
 				$note = 'табло '.$tablo_row['IP'].': '.$tablo->error_text();
 
 				$state = $this->load_state($id_tablo);
@@ -416,11 +441,25 @@ class Adtablo_Dispatcher
 			return FALSE;
 
 		$tablo = new Adtablo_Tablo($tablo_row['IP'], $tablo_row['PORT']);
+		$tablo->setDisplayContext($id_tablo, 'adtablo');
 		$tablo->clear_screen();
+		$tablo->releaseWriter();
+
+		if ($tablo->result === 'Deferred')
+			return FALSE;
 
 		if ( ! $tablo->ok())
 		{
-			Adtablo_Dispatcher::log_error('очистка табло '.$id_tablo.': '.$tablo->error_text());
+			$note = 'очистка табло '.$id_tablo.': '.$tablo->error_text();
+			Adtablo_Dispatcher::log_error($note);
+
+			$state = $this->load_state($id_tablo);
+			$state['status']     = 'error';
+			$state['error']      = $note;
+			$state['retry_at']   = time() + 5;
+			$state['updated_at'] = time();
+			$this->save_state($id_tablo, $state);
+
 			return FALSE;
 		}
 
@@ -600,14 +639,44 @@ class Adtablo_Dispatcher
 	 */
 	public static function states()
 	{
-		$result = array();
-		$rows   = Adtablo_Db::rows('SELECT DISTINCT ID_TABLO FROM AD_TASKLIST WHERE ID_TABLO IS NOT NULL AND ID_TABLO > 0 ORDER BY ID_TABLO');
-
 		$ids = array();
 
-		foreach ($rows as $row)
+		// Все табло из HL_PARAM с заданным адресом: сюда попадает и табло,
+		// на которое выводит только CVS (без рекламных задач).
+		try
 		{
-			$ids[] = (int) $row['ID_TABLO'];
+			$rows = Adtablo_Db::rows(
+				'SELECT ID FROM HL_PARAM'
+				.' WHERE TABLO_IP IS NOT NULL AND TRIM(TABLO_IP) <> \'\''
+				.' ORDER BY ID'
+			);
+
+			foreach ($rows as $row)
+			{
+				$ids[] = (int) $row['ID'];
+			}
+		}
+		catch (Exception $e)
+		{
+			// Панель должна работать и при временной недоступности HL_PARAM.
+		}
+
+		// Табло, задействованные в расписании AdTablo.
+		try
+		{
+			$rows = Adtablo_Db::rows(
+				'SELECT DISTINCT ID_TABLO FROM AD_TASKLIST'
+				.' WHERE ID_TABLO IS NOT NULL AND ID_TABLO > 0 ORDER BY ID_TABLO'
+			);
+
+			foreach ($rows as $row)
+			{
+				$ids[] = (int) $row['ID_TABLO'];
+			}
+		}
+		catch (Exception $e)
+		{
+			// Расписание недоступно - показываем остальные табло.
 		}
 
 		try
@@ -620,20 +689,39 @@ class Adtablo_Dispatcher
 			// Настройки недоступны - показываем только табло из расписания.
 		}
 
+		// Табло, для которых есть подтверждённое состояние, даже если запись
+		// о табло уже отсутствует в HL_PARAM и расписании.
+		if (class_exists('Tablo_Display'))
+		{
+			try
+			{
+				$ids = array_merge($ids, Tablo_Display::ids());
+			}
+			catch (Exception $e)
+			{
+				Adtablo_Dispatcher::log_error('состояния табло: '.$e->getMessage());
+			}
+		}
+
 		$ids = array_values(array_unique(array_filter($ids)));
 		sort($ids);
 
 		$dispatcher = new Adtablo_Dispatcher;
+		$result     = array();
 
 		foreach ($ids as $id)
 		{
-			$state = $dispatcher->load_state($id);
+			$state   = $dispatcher->load_state($id);
+			$display = Tablo_Display::get($id);
 
 			$result[$id] = array(
-				'id'        => $id,
-				'state'     => $state,
-				'mutex'     => Adtablo_Mutex::info($id),
-				'tablo'     => Adtablo_Tablo::find($id),
+				'id'      => $id,
+				// Внутреннее состояние диспетчера нужно только для его алгоритма
+				// и отдельной колонки панели. Содержимое табло берётся из display.
+				'state'   => $state,
+				'display' => $display,
+				'mutex'   => Adtablo_Mutex::info($id),
+				'tablo'   => Adtablo_Tablo::find($id),
 			);
 		}
 

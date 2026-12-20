@@ -9,6 +9,7 @@
 <style>
 .adtablo-wrap{max-width:1280px}
 .adtablo-pre{max-height:420px;overflow:auto}
+.tablo-line-text{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 </style>
 </head>
 <body class="bg-body-tertiary">

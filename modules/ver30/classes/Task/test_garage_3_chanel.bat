@@ -5,7 +5,8 @@ rem 10 - выезда
 rem гаража 274
 
 set key=3466813 
-set grz1=A196MP77  
+//set grz1=A196MP77  
+set grz1=4499HC-1  
 set grz2=Y595AX550
 
 

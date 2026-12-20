@@ -82,6 +82,9 @@ class Adtablo_Tablo extends phpTablo
 			return $this;
 		}
 
+		if ( ! $this->beginWriter())
+			return $this;
+
 		if ( ! $this->connect())
 		{
 			if (is_resource($this->socket))
@@ -96,6 +99,7 @@ class Adtablo_Tablo extends phpTablo
 		$answer = $this->sendCommand($packet);
 
 		$this->checkAnswer($answer);
+		$this->record_display();
 
 		if (is_resource($this->socket))
 		{
@@ -103,6 +107,35 @@ class Adtablo_Tablo extends phpTablo
 		}
 
 		return $this;
+	}
+
+	/**
+	 * Реклама и ручной вывод уступают сообщению CVS, даже если мьютекс был
+	 * выставлен, пока команда ждала блокировку writer'а.
+	 *
+	 * @param  integer $id_tablo
+	 * @return boolean
+	 */
+	protected function writer_must_defer($id_tablo)
+	{
+		if (empty($this->displayContext['source'])
+			OR ! in_array($this->displayContext['source'], array('adtablo', 'manual'), TRUE))
+		{
+			return FALSE;
+		}
+
+		if ( ! class_exists('Adtablo_Mutex'))
+			return FALSE;
+
+		try
+		{
+			return Adtablo_Mutex::busy($id_tablo);
+		}
+		catch (Exception $e)
+		{
+			$this->log_display_error('проверка мьютекса табло #'.$id_tablo.': '.$e->getMessage());
+			return FALSE;
+		}
 	}
 
 	/**
@@ -157,6 +190,17 @@ class Adtablo_Tablo extends phpTablo
 	 */
 	public function show_lines(array $lines)
 	{
+		// Если в состоянии есть строки на другом экране (например, после
+		// сообщения CVS на экране 3, 4 или 6), без clearTablo они останутся
+		// на устройстве вместе с новым объявлением на экране 2.
+		if ($this->needs_clear_before_show($lines))
+		{
+			$this->clear_screen();
+
+			if ( ! $this->ok())
+				return $this;
+		}
+
 		foreach (array('top', 'bottom') as $line)
 		{
 			if ( ! array_key_exists($line, $lines))
@@ -178,6 +222,65 @@ class Adtablo_Tablo extends phpTablo
 		}
 
 		return $this;
+	}
+
+	/**
+	 * Нужно ли очистить табло перед выводом нового объявления.
+	 *
+	 * Очистка нужна, если прежние строки находятся на экране/в положении,
+	 * которое новым выводом не перезапишется, либо состояние ещё неизвестно.
+	 *
+	 * @param  array $lines
+	 * @return boolean
+	 */
+	protected function needs_clear_before_show(array $lines)
+	{
+		if (empty($this->displayContext['id_tablo']) OR ! class_exists('Tablo_Display'))
+			return FALSE;
+
+		$id_tablo = (int) $this->displayContext['id_tablo'];
+
+		try
+		{
+			$state = Tablo_Display::get($id_tablo);
+		}
+		catch (Exception $e)
+		{
+			$this->log_display_error('чтение состояния табло #'.$id_tablo.': '.$e->getMessage());
+			return FALSE;
+		}
+
+		// После установки/потери кэша неизвестно, что осталось на устройстве.
+		if (empty($state['known']))
+			return TRUE;
+
+		$config    = Kohana::$config->load('adtablo');
+		$positions = $config->get('line_positions', array(
+			'top'    => "\x00\x00\x02",
+			'bottom' => "\x08\x00\x02",
+		));
+		$targets = array();
+
+		foreach (array('top', 'bottom') as $line)
+		{
+			if ( ! array_key_exists($line, $lines))
+				continue;
+
+			$base = isset($positions[$line]) ? $positions[$line] : $positions['top'];
+			$screen = (strlen($base) >= 3) ? ord($base[2]) : 0;
+
+			$targets[$screen.':'.$line] = TRUE;
+		}
+
+		foreach ($state['lines'] as $old)
+		{
+			$key = (int) $old['screen'].':'.$old['position'];
+
+			if ( ! isset($targets[$key]))
+				return TRUE;
+		}
+
+		return FALSE;
 	}
 
 	/**
