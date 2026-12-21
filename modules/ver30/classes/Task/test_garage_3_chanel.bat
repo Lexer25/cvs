@@ -15,7 +15,7 @@ set grz2=Y595AX550
 C:\xampp\php\php.exe c:\xampp\htdocs\cvs\modules\minion\minion --task=eventInsert --id=100
 
 
- C:\xampp\php\php.exe c:\xampp\htdocs\cvs\modules\minion\minion --task=sendKey --key=%grz1%	--id_gate=11
+ C:\xampp\php\php.exe c:\xampp\htdocs\cvs\modules\minion\minion --task=sendKey --key=%grz1%	--id_gate=13
 ping -n 3 127.0.0.1 > nul
  C:\xampp\php\php.exe c:\xampp\htdocs\cvs\modules\minion\minion --task=sendKey --key=%key%	--id_gate=13
 

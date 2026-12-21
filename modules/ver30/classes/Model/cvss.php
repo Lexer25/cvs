@@ -489,18 +489,18 @@ class Model_Cvss extends Model {
 					//теперь занимаюсь выводом информации на табло
 				
 				$tablo->command='clearTablo';
-				if(!Arr::get($config, 'debug')) $tablo->execute(); 		
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute(); 		
 					
 				$tablo->command='text';// вывод ГРЗ на табло
 				$tablo->commandParam=$identifier->id;
 				$tablo->coordinate="\x00\x00\x02";
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute();
 				
 				$tablo->command='scrolText';// вывод сообщений на табло
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x02\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 2);
-				if(!Arr::get($config, 'debug'))
+				if(!Arr::get($config, 'debugTablo'))
 				{
 					$tablo->execute();
 					$this->logTabloMessage($cvs, $identifier, $tablo);
@@ -519,7 +519,7 @@ class Model_Cvss extends Model {
 					//для неизвестной карты открывать ворота НЕ надо, поэтому экземпляр МПТ не создается.
 					//работаю только с табло
 				$tablo->command='clearTablo';
-				if(!Arr::get($config, 'debug')) $tablo->execute(); 	
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute(); 	
 				
 				
 				
@@ -527,7 +527,7 @@ class Model_Cvss extends Model {
 				$tablo->command='text';// вывод ГРЗ на табло
 				$tablo->commandParam=$identifier->id;
 				$tablo->coordinate="\x00\x00\x03";
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute();
 				
 
 				
@@ -535,7 +535,7 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x03\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 3);
-				if(!Arr::get($config, 'debug'))
+				if(!Arr::get($config, 'debugTablo'))
 				{
 					$tablo->execute();
 					$this->logTabloMessage($cvs, $identifier, $tablo);
@@ -550,13 +550,13 @@ class Model_Cvss extends Model {
 				//тут же можно сделать проверку: может, имеется разрешение на въезд в другой паркинг?
 					
 				$tablo->command='clearTablo';
-				if(!Arr::get($config, 'debug')) $tablo->execute(); 		
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute(); 		
 				
 				
 				$tablo->command='text';// вывод ГРЗ на табло
 				$tablo->commandParam=$identifier->id;
 				$tablo->coordinate="\x00\x00\x04";
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute();
 						
 
 				
@@ -564,7 +564,7 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x04\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 4);
-				if(!Arr::get($config, 'debug'))
+				if(!Arr::get($config, 'debugTablo'))
 				{
 					$tablo->execute();
 					$this->logTabloMessage($cvs, $identifier, $tablo);
@@ -579,14 +579,14 @@ class Model_Cvss extends Model {
 				//тут же можно сделать проверку свободных мест на другой парковке	
 					
 				$tablo->command='clearTablo';
-				if(!Arr::get($config, 'debug')) $tablo->execute(); 	
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute(); 	
 					
 					
 				
 				$tablo->command='text';// вывод ГРЗ на табло
 				$tablo->commandParam=$identifier->id;
 				$tablo->coordinate="\x00\x00\x06";
-				if(!Arr::get($config, 'debug')) $tablo->execute();
+				if(!Arr::get($config, 'debugTablo')) $tablo->execute();
 				
 
 				
@@ -594,7 +594,7 @@ class Model_Cvss extends Model {
 				$tablo->commandParam=$cvs->eventdMess;
 				$tablo->coordinate="\x08\x00\x06\x01";
 				$this->mqttTablo($cvs, $identifier, $tablo, 6);
-				if(!Arr::get($config, 'debug'))
+				if(!Arr::get($config, 'debugTablo'))
 				{
 					$tablo->execute();
 					$this->logTabloMessage($cvs, $identifier, $tablo);
