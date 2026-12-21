@@ -83,6 +83,7 @@ public function action_index()
         'mqtt_path'     => $this->_config_path('mqtt'),
         'db_info'       => DbInfo::get(),
         'db_check'      => DbInfo::check(),
+        'gate_info'     => GateInfo::get(),
         'short'         => function ($text) { return $this->_short($text); },
         'mqtt_values'   => $this->_mqtt_values(),
         'testPayload'   => $this->dataGRZ,

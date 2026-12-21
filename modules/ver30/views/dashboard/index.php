@@ -79,6 +79,8 @@
 
 	<?php echo View::factory('dashboard/db', array('info' => $db_info, 'check' => $db_check, 'short' => $short))->render(); ?>
 
+	<?php echo View::factory('dashboard/gates', array('gate_info' => $gate_info))->render(); ?>
+
 	<?php echo View::factory('dashboard/mqtt', array('values' => $mqtt_values, 'mqtt_path' => $mqtt_path))->render(); ?>
 
 	<div class="card mb-2">
