@@ -250,6 +250,9 @@ class Model_Cvss extends Model {
 //ВЪЕЗД!!!				//въезд разрешен, анализирую загрузку гаражей
 				if($cvs->isEnter) {//если въезд
 				
+				
+				/**22.12.2026 */
+				if(!Setting::get('CHECKPLACEENABLE', 0)) return Events::OK_NOCOUNT;//въезд разрещен, т.к. подсчет вообще отключен.
 				/**27.10.2025 */
 				if($garage->not_count) return Events::OK;//въезд разрещен, т.к. подсчет для этого гаража отключен.
 				
@@ -777,12 +780,12 @@ class Model_Cvss extends Model {
 	/**основной блок логики
 		*/
 		
-		public function common($identifier, $id_gate)
+		public function common($id_value, $id_gate)
 		{
 			
 			$t1=microtime(true);	
 			$cvs=new phpCVS($id_gate);
-			$identifier=new Identifier($identifier);
+			$identifier=new Identifier($id_value);
 			$result = 0;
 			Log::instance()->add(Log::NOTICE, '551-0 :key common identifier', array(':key'=>$identifier->id,':data'=>Debug::vars($identifier)));
 				
@@ -923,6 +926,10 @@ class Model_Cvss extends Model {
 						case 9:
 							$events->comment = 'Повторное чтение идентификатора';
 						break;
+						/* case 25:
+							$events->comment = 'Подсчет отключен';
+						break; */
+						
 						case 65:
 						
 							$events->comment = 'Чужие ворота.';
